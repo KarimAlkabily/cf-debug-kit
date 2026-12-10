@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en" data-cfdk-autoload="0">
+<head>
+<meta charset="utf-8">
+<meta name="cfdk-fixture" content="401560332">
+<title>Status - Codeforces (local fixture)</title>
+<!--
+  Local fixture for CF Debug Kit.
+
+  The markup below mirrors the real Codeforces submission page as captured from
+  https://codeforces.com/problemset/submission/2241/401560332 on 2026-12-10:
+  the General datatable row, span.verdict-rejected with span.verdict-format-judged,
+  div.tests-placeholder holding div.roundbox.testResultBoxPrototype, the
+  a.click-to-view-tests link, and Codeforces' own addTestBox() build of the
+  rendered test boxes (div.roundbox.borderTopRound with pre.input / pre.output /
+  pre.answer / pre.checkerComment).
+
+  The test data is synthetic but shaped like the real thing: test 1 is a small
+  complete test, test 2 is a 10000-query test that Codeforces cut off around
+  400 characters with no ellipsis.
+-->
+<link rel="stylesheet" href="style.css">
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 13px; margin: 0; background: #fff; color: #000; }
+  .page { width: 900px; margin: 0 auto; padding: 10px 0 40px; }
+  .header { background: #f0f0f0; border-bottom: 1px solid #ccc; padding: 8px 12px; font-size: 13px; }
+  .header a { color: #1c5fa8; text-decoration: none; margin-right: 10px; }
+  .menu { margin: 12px 0; font-size: 12.5px; }
+  .menu a { color: #1c5fa8; text-decoration: none; padding: 2px 8px; }
+  .datatable { background: #e1e1e1; padding: 4px; margin-top: 10px; }
+  .datatable table { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
+  .datatable th { background: #f0f0f0; border: 1px solid #ddd; padding: 4px 6px; text-align: left; font-weight: normal; }
+  .datatable td { border: 1px solid #eee; padding: 4px 6px; vertical-align: top; }
+  .verdict-rejected { color: #b3261e; font-weight: bold; }
+  .verdict-accepted { color: #0a7d28; font-weight: bold; }
+  .roundbox { border: 1px solid #b9c9dc; border-radius: 4px; padding: 8px 10px; background: #fff; }
+  .roundbox .caption.titled { font-weight: bold; color: #1c3f6e; border-bottom: 1px solid #e3e9f0; padding-bottom: 4px; margin-bottom: 6px; }
+  .roundbox .infoline { font-size: 12px; color: #444; }
+  .roundbox .verdict_type.error { color: #b3261e; font-weight: bold; }
+  .roundbox .verdict_type.welldone { color: #0a7d28; font-weight: bold; }
+  .roundbox .file { margin-top: 6px; }
+  .roundbox .file .name { font-size: 12px; color: #555; }
+  .roundbox pre { margin: 2px 0 0; padding: 6px; background: #f7f9fc; border: 1px solid #e3e9f0; font-size: 12px; max-height: 160px; overflow: auto; }
+  .testResultBoxPrototype { display: none; }
+  .click-to-view-tests-div { margin-top: 1em; font-size: 12.5px; }
+  .click-to-view-tests { color: #1c5fa8; }
+</style>
+</head>
+<body>
+<div class="header">
+  <a href="#">Codeforces</a> | <a href="#">In English</a> | <a href="#">По-русски</a>
+  <span style="float:right"><a href="#">AKAZA05</a> | <a href="#">Logout</a></span>
+</div>
+
+<div class="page">
+  <div class="menu">
+    <a href="#">HOME</a><a href="#">TOP</a><a href="#">CATALOG</a><a href="#">CONTESTS</a><a href="#">GYM</a>
+  </div>
+
+  <div class="datatable">
+    <div style="padding: 4px 0 0 6px; font-size: 14px;">General</div>
+    <table>
+      <tbody>
+        <tr>
+          <th style="width:2em;">#</th><th style="width:12em;">Author</th><th style="width:2em;">Problem</th>
+          <th style="width:2em;">Lang</th><th style="width:8em;">Verdict</th><th>Time</th><th>Memory</th>
+          <th>Sent</th><th>Judged</th>
+        </tr>
+        <tr>
+          <td>401560332</td>
+          <td>Practice:<br><a href="#">ShalmonT</a></td>
+          <td><a href="/problemset/problem/2241/A" title="A - Divide and Conquer">2241A</a> - <span title="problem revision">10</span></td>
+          <td>C++23 (GCC 14-64, msys2)</td>
+          <td><span class="verdict-rejected">Wrong answer on test <span class="verdict-format-judged">2</span></span></td>
+          <td>31 ms</td>
+          <td>8 KB</td>
+          <td>2026-12-10 14:54:10</td>
+          <td>2026-12-10 14:54:10</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tests-placeholder">
+    <div class="roundbox testResultBoxPrototype borderTopRound" style="margin-top:2em;font-size:0.8em;">
+      <div class="caption titled"><span class="test">?</span><div class="top-links"></div></div>
+      <div class="infoline tm_infoline"><strong>Time</strong>: <span class="timeConsumed">?</span> ms, <strong>memory</strong>: <span class="memoryConsumed">?</span> KB</div>
+      <div class="infoline verdict_infoline"><div class="verdict_type">Verdict: <span class="verdict">?</span></div></div>
+      <div class="file input-view"><div class="name">Input</div><div class="text"><pre class="input">?</pre></div></div>
+      <div class="file output-view"><div class="name">Participant's output</div><div class="text"><pre class="output">?</pre></div></div>
+      <div class="file answer-view"><div class="name">Jury's answer</div><div class="text"><pre class="answer">?</pre></div></div>
+      <div class="file checker-comment-view"><div class="name">Checker comment</div><div class="text"><pre class="checkerComment">?</pre></div></div>
+      <div class="file diagnostics-result-comment-view"><div class="name">Diagnostics</div><div class="text"><pre class="diagnostics">?</pre></div></div>
+    </div>
+  </div>
+
+  <div class="click-to-view-tests-div smaller" style="margin-top: 1em;">
+    <a href="#" class="click-to-view-tests">Click</a> to see test details
+  </div>
+</div>
+
+<script>
+/* Plain-DOM equivalent of Codeforces' addTestBox: same markup, same hidden blocks. */
+function addTestBox(container, test, timeConsumed, memoryConsumed, verdict, accepted, rejected, input, output, answer,
+                    exitCode, checkerComment, checkerExitCode, diagnostics) {
+  var box = document.querySelector('.testResultBoxPrototype').cloneNode(true);
+  box.querySelector('.test').textContent = test;
+
+  if (timeConsumed === undefined && memoryConsumed === undefined) {
+    box.querySelector('.tm_infoline').style.display = 'none';
+  } else {
+    box.querySelector('.timeConsumed').textContent = timeConsumed;
+    box.querySelector('.memoryConsumed').textContent = Math.round(parseInt(memoryConsumed, 10) / 1024);
+  }
+
+  if (verdict === undefined) {
+    box.querySelector('.verdict_infoline').style.display = 'none';
+  } else {
+    box.querySelector('.verdict').textContent = verdict;
+    var vt = box.querySelector('.verdict_type');
+    if (accepted === 'true') vt.classList.add('welldone');
+    if (rejected === 'true') vt.classList.add('error');
+  }
+
+  function put(cls, value) {
+    var pre = box.querySelector('pre.' + cls);
+    if (value === undefined) pre.closest('.file').style.display = 'none';
+    else pre.textContent = value;
+  }
+  put('input', input);
+  put('output', output);
+  put('answer', answer);
+  put('checkerComment', checkerComment);
+  put('diagnostics', diagnostics);
+
+  box.classList.remove('testResultBoxPrototype');
+  container.appendChild(box);
+}
+</script>
+
+<script>
+/* Synthetic test data shaped like the real page. */
+(function () {
+  var input2 = '10000\n';
+  for (var k = 1; k <= 85; k++) input2 += '1 ' + k + '\n';
+  input2 += '1 8';                       /* cut mid-line, no trailing newline */
+
+  var out2 = '', ans2 = '';
+  for (var i = 0; i < 124; i++) {
+    out2 += (i === 0 ? 'NO' : (i % 7 === 3 ? 'YES' : 'NO')) + '\n';
+    ans2 += (i === 0 ? 'YES' : (i % 7 === 3 ? 'YES' : 'NO')) + '\n';
+  }
+  out2 += 'NO';                          /* cut mid-line */
+  ans2 += 'YES';
+
+  var DATA = {
+    'testCount': 2,
+    'accepted#1': 'true',
+    'rejected#1': 'false',
+    'timeConsumed#1': 15,
+    'memoryConsumed#1': 1024,
+    'verdict#1': 'OK',
+    'input#1': '3\n12 2\n6 7\n99 79\n',
+    'output#1': 'YES\nNO\nNO\n',
+    'answer#1': 'YES\nNO\nNO\n',
+    'checkerStdoutAndStderr#1': 'ok 3 token(s): yes count is 1, no count is 2\n',
+    'accepted#2': 'false',
+    'rejected#2': 'true',
+    'timeConsumed#2': 31,
+    'memoryConsumed#2': 8192,
+    'verdict#2': 'WRONG_ANSWER',
+    'input#2': input2,
+    'output#2': out2,
+    'answer#2': ans2,
+    'checkerStdoutAndStderr#2': 'wrong answer expected YES, found NO [1st token]\n'
+  };
+
+  document.addEventListener('click', function (ev) {
+    if (!ev.target.classList.contains('click-to-view-tests')) return;
+    ev.preventDefault();
+    var testsPlaceholder = document.querySelector('.tests-placeholder');
+    var testCount = DATA["testCount"];
+    document.querySelector('.click-to-view-tests-div').style.display = 'none';
+    for (var i = 0; i < testCount; i++) {
+      var test = i + 1;
+      addTestBox(testsPlaceholder, test,
+        DATA["timeConsumed#" + test], DATA["memoryConsumed#" + test],
+        DATA["verdict#" + test], DATA["accepted#" + test], DATA["rejected#" + test],
+        DATA["input#" + test], DATA["output#" + test], DATA["answer#" + test],
+        undefined, DATA["checkerStdoutAndStderr#" + test], undefined, undefined);
+    }
+  });
+})();
+
+if (/[?&]auto=1/.test(location.search)) {
+  document.documentElement.setAttribute('data-cfdk-autoload', '1');
+}
+</script>
+<script src="content.js"></script>
+</body>
+</html>

@@ -1,0 +1,226 @@
+/* CF Debug Kit — panel styles. Scoped under .cfdk- so nothing on the page moves. */
+
+.cfdk-panel {
+  margin: 1em 0 1.5em;
+  border: 1px solid #c8d1dc;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(16, 42, 80, 0.08);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 14px;
+  color: #1b2733;
+  line-height: 1.5;
+}
+
+.cfdk-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #e3e9f0;
+  background: #f4f7fb;
+  border-radius: 6px 6px 0 0;
+}
+
+.cfdk-title {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #1c3f6e;
+}
+
+.cfdk-sub {
+  color: #5b6b7c;
+  font-size: 13px;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cfdk-body { padding: 14px; }
+.cfdk-panel.cfdk-collapsed .cfdk-body { display: none; }
+
+.cfdk-loadrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cfdk-btn {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 12px;
+  border: 1px solid #1c5fa8;
+  background: #1c5fa8;
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.cfdk-btn:hover { background: #164d8a; }
+.cfdk-btn:disabled { opacity: 0.6; cursor: default; }
+
+.cfdk-btn-ghost {
+  background: #fff;
+  color: #1c5fa8;
+  border-color: #b9c9dc;
+}
+.cfdk-btn-ghost:hover { background: #eef4fb; }
+
+.cfdk-toggle { margin-left: auto; }
+
+.cfdk-hint { color: #5b6b7c; font-size: 12px; }
+
+.cfdk-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.cfdk-chip {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #eaf1f9;
+  color: #1c5fa8;
+}
+.cfdk-chip-bad { background: #fdeceb; color: #b3261e; }
+
+.cfdk-checker {
+  background: #fff8e6;
+  border: 1px solid #f0d79a;
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-size: 13px;
+  margin-bottom: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.cfdk-section { margin-bottom: 14px; }
+
+.cfdk-h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #5b6b7c;
+  font-weight: 700;
+}
+
+.cfdk-diffrow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.cfdk-difflabel {
+  width: 48px;
+  flex: none;
+  font-size: 12px;
+  color: #5b6b7c;
+  text-align: right;
+}
+
+.cfdk-diffpre {
+  flex: 1;
+  margin: 0;
+  padding: 6px 8px;
+  background: #f7f9fc;
+  border: 1px solid #e3e9f0;
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.cfdk-mark-good { background: #d9f2dd; outline: 1px solid #4caf50; border-radius: 2px; padding: 0 2px; font-weight: 700; }
+.cfdk-mark-bad { background: #fde2e0; outline: 1px solid #d93025; border-radius: 2px; padding: 0 2px; font-weight: 700; }
+.cfdk-gap { color: #9aa8b6; }
+
+.cfdk-file {
+  border: 1px solid #e3e9f0;
+  border-radius: 4px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.cfdk-filehead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #f7f9fc;
+  border-bottom: 1px solid #e3e9f0;
+}
+
+.cfdk-filename { font-weight: 600; font-size: 13px; }
+.cfdk-fileactions { margin-left: auto; display: flex; gap: 6px; }
+
+.cfdk-badge {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #8a4b00;
+  background: #fff1d6;
+  border: 1px solid #f0c674;
+  border-radius: 3px;
+  padding: 1px 6px;
+}
+
+.cfdk-note {
+  padding: 6px 10px;
+  font-size: 12.5px;
+  color: #8a4b00;
+  background: #fff8e6;
+  border-bottom: 1px solid #f0d79a;
+}
+.cfdk-note-bad { color: #b3261e; background: #fdeceb; border-color: #f3b8b3; }
+
+.cfdk-pre {
+  margin: 0;
+  padding: 8px 10px;
+  max-height: 240px;
+  overflow: auto;
+  background: #fff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.cfdk-code { background: #fbfcfe; max-height: 280px; }
+
+.cfdk-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.cfdk-select, .cfdk-input {
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 6px;
+  border: 1px solid #c8d1dc;
+  border-radius: 4px;
+  background: #fff;
+  color: #1b2733;
+}
+
+.cfdk-input { width: 90px; }
+
+.cfdk-warn {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: #5b6b7c;
+}
+.cfdk-warn li { margin-bottom: 3px; }
