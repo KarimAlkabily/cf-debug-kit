@@ -69,7 +69,7 @@ The C++17 and Python 3 echo snippets were compiled and run against a test input 
 
 Not verified, and it matters:
 
-- gym and group-contest URL shapes (`/gym/…/submission/…`, `/group/…/contest/…/submission/…`) — the content script matches any `/submission/<id>` path, but only the problemset and contest shapes were exercised;
+- gym and group-contest URL shapes (`/gym/…/submission/…`, `/group/…/contest/…/submission/…`) — the content script matches any `/submission/<id>` path, but only the problemset and contest shapes were exercised. A gym submission page I tried redirected to the gym's status page, so I could not test it;
 - loading test details on a page whose link takes longer than the 12-second timeout (one contest page needed about 6 seconds);
 - whether the panel placement is right on every verdict page;
 - the truncation signals on a page cut in a way other than the one measured;
