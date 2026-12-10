@@ -63,6 +63,8 @@ Verified two ways, both on 2026-12-10:
 1. **A local fixture** (`fixture.html`) whose markup was copied from a real submission page: the `span.verdict-rejected` verdict block, the `div.tests-placeholder` prototype, `a.click-to-view-tests`, and the boxes Codeforces' own `addTestBox()` builds (`pre.input`, `pre.output`, `pre.answer`, `pre.checkerComment`). The screenshot above is that fixture.
 2. **A captured real page replayed offline.** The real page `https://codeforces.com/contest/2241/submission/401560332` was captured after clicking "Click to see test details", then loaded with the extension's script attached. The panel picked test 2 (the failing one), read the `WRONG_ANSWER` verdict, 31 ms, 8 KB and the checker comment, produced the diff (first difference at token 1, 126 tokens vs 128), and flagged all three blocks as cut, with the real reason on the real data: the input declares 10000 items and only 86 are shown.
 
+A second real page was replayed the same way: `https://codeforces.com/problemset/submission/559/401560315`, a runtime error on test 3. The panel picked test 3, read `RUNTIME_ERROR`, 281 ms, 259052 KB and the checker comment ("Exit code is -1073741571"), and reported that the participant output had 0 tokens against a 1-token answer instead of pretending to diff nothing.
+
 The C++17 and Python 3 echo snippets were compiled and run against a test input and their output was byte-identical to the input. The Java snippet was not compiled (no JDK here), so treat it as unverified.
 
 Not verified, and it matters:
