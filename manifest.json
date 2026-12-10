@@ -10,9 +10,16 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://codeforces.com/*", "https://*.codeforces.com/*"],
-      "js": ["content.js"],
-      "css": ["style.css"],
+      "matches": [
+        "https://codeforces.com/*submission/*",
+        "https://*.codeforces.com/*submission/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "style.css"
+      ],
       "run_at": "document_idle"
     }
   ]
