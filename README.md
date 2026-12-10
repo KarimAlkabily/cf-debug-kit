@@ -58,13 +58,20 @@ The only request the extension causes is the same one Codeforces makes when you 
 
 ## What is verified, and what is not
 
-Verified against a local fixture (`fixture.html`) whose markup was copied from a real Codeforces submission page captured on 2026-12-10: the `span.verdict-rejected` verdict block, the `div.tests-placeholder` prototype, `a.click-to-view-tests`, and the boxes Codeforces' own `addTestBox()` builds (`pre.input`, `pre.output`, `pre.answer`, `pre.checkerComment`). The screenshot above is that fixture.
+Verified two ways, both on 2026-12-10:
 
-Not yet verified on the live site:
+1. **A local fixture** (`fixture.html`) whose markup was copied from a real submission page: the `span.verdict-rejected` verdict block, the `div.tests-placeholder` prototype, `a.click-to-view-tests`, and the boxes Codeforces' own `addTestBox()` builds (`pre.input`, `pre.output`, `pre.answer`, `pre.checkerComment`). The screenshot above is that fixture.
+2. **A captured real page replayed offline.** The real page `https://codeforces.com/contest/2241/submission/401560332` was captured after clicking "Click to see test details", then loaded with the extension's script attached. The panel picked test 2 (the failing one), read the `WRONG_ANSWER` verdict, 31 ms, 8 KB and the checker comment, produced the diff (first difference at token 1, 126 tokens vs 128), and flagged all three blocks as cut, with the real reason on the real data: the input declares 10000 items and only 86 are shown.
 
-- contest, gym and group-contest URL shapes (`/contest/…/submission/…`, `/gym/…/submission/…`, `/group/…/contest/…/submission/…`) — the content script matches any `/submission/<id>` path, but only the problemset shape was captured;
+The C++17 and Python 3 echo snippets were compiled and run against a test input and their output was byte-identical to the input. The Java snippet was not compiled (no JDK here), so treat it as unverified.
+
+Not verified, and it matters:
+
+- gym and group-contest URL shapes (`/gym/…/submission/…`, `/group/…/contest/…/submission/…`) — the content script matches any `/submission/<id>` path, but only the problemset and contest shapes were exercised;
+- loading test details on a page whose link takes longer than the 12-second timeout (one contest page needed about 6 seconds);
 - whether the panel placement is right on every verdict page;
-- the truncation signals on a page whose test data is cut in a different way;
+- the truncation signals on a page cut in a way other than the one measured;
+- verdicts that carry no test data (compilation error) — the panel has a message for it, but it was not seen on a live page;
 - very large numbers of tests (the panel takes the last failing box).
 
 If Codeforces changes its markup, the panel either does not appear or says it could not load the test. It does not guess.

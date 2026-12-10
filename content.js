@@ -417,17 +417,19 @@
       toggle.textContent = hidden ? 'Show' : 'Hide';
     });
 
+    function renderFromBoxes(boxes) {
+      var parsed = boxes.map(readBox);
+      var failing = parsed.filter(function (b) { return b.failing; });
+      var data = failing.length ? failing[failing.length - 1] : parsed[parsed.length - 1];
+      if (!data) throw new Error('Codeforces returned no test boxes.');
+      if (loadRow.parentNode) loadRow.remove();
+      render(out, data, lang);
+    }
+
     loadBtn.addEventListener('click', function () {
       loadBtn.disabled = true;
       loadBtn.textContent = 'Loading...';
-      loadTestDetails().then(function (boxes) {
-        var parsed = boxes.map(readBox);
-        var failing = parsed.filter(function (b) { return b.failing; });
-        var data = failing.length ? failing[failing.length - 1] : parsed[parsed.length - 1];
-        if (!data) throw new Error('Codeforces returned no test boxes.');
-        loadRow.remove();
-        render(out, data, lang);
-      }).catch(function (err) {
+      loadTestDetails().then(renderFromBoxes).catch(function (err) {
         loadBtn.disabled = false;
         loadBtn.textContent = 'Try again';
         out.textContent = '';
@@ -438,6 +440,12 @@
     var anchor = $('.tests-placeholder');
     if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(panel, anchor);
     else (($('#pageContent') || document.body)).appendChild(panel);
+
+    /* If the test details are already on the page (the user clicked
+       Codeforces' link themselves), render them straight away. */
+    if (realBoxes().length) {
+      try { renderFromBoxes(realBoxes()); } catch (e) { /* keep the button */ }
+    }
     return panel;
   }
 
