@@ -43,15 +43,74 @@ done in 2.0s, 5 runs, 4 of them kept
 
 Now you have a two-line input where your program prints `YES` and the right answer is `NO`. Print the values, step through the loop, and the bug is usually obvious.
 
-## Step 3: if the input was cut short
+## Stress mode: let it find the failing test
 
-Codeforces sends the browser only about the first 400 characters of a test. Shrinking a partial input would give you a wrong result, so the tool refuses:
+When the test is too big to see, or the exported one is cut, you can skip it: give the tool a generator and it finds a failing test itself.
+
+A generator is a program that prints one test case. cfmin runs it with the seed as its first argument (and in `$CFMIN_SEED`), reads the test from stdout, runs your code and the reference on it, and the moment the two answers differ it shrinks that test like any other.
 
 ```
-cfmin: the exported input is cut short. Codeforces showed only about 400 characters.
+python cfmin.py --code sol.cpp --lang cpp --gen "python gen.py" --ref correct.cpp
 ```
 
-To get the full input, submit a program that prints stdin, then save its output as `full.txt`. This one works for C++:
+`gen.py` for the maximum-of-a-list problem, small values on purpose:
+
+```python
+import random, sys
+seed = int(sys.argv[1]) if len(sys.argv) > 1 else 1
+rnd = random.Random(seed)
+n = rnd.randint(1, 4)
+print(n)
+print(" ".join(str(rnd.randint(-3, 0)) for _ in range(n)))
+```
+
+It prints:
+
+```
+cfmin 1.1.0 - cpp, ref oracle
+  generator: python gen.py
+  200 tests, seeds 1 to 200
+  seed 1: your code differs on a 8-character test, kept as found.in
+  original: 3 items, 8 chars
+done in 0.0s, 4 runs, 4 of them kept
+  3 items -> 2 items, 8 chars -> 5 chars
+  still fails under the oracle: yes
+  found by generator seed 1 (rerun it with: python gen.py 1)
+```
+
+- `--tests N` how many generated tests to try (default 200), `--seed-start N` the first seed (default 1). Seeds are fixed, so a run can be repeated exactly.
+- The failing test as generated is kept as `cfmin-out/found.in`; the shrunken one is `min.in` as usual.
+- If nothing differs in N tests it says so and exits with code 3. That means the generator never produced the shape that breaks your code, not that the code is correct.
+
+Small values and small sizes matter: a generator that prints `n` up to 4 and values in `-3..0` finds a wrong answer in a handful of seeds, while one that prints `n` up to 100000 mostly tests your I/O speed.
+
+## If the input was cut short
+
+Codeforces sends the browser only about the first 400 characters of a test, so an exported input can stop mid-number. The tool then keeps the part that arrived:
+
+1. it drops the last token, which may be half a number;
+2. it rewrites the leading count to the number of items that survived, so the input is still well formed;
+3. it checks with the reference that your code still fails on that part, and only then shrinks it.
+
+```
+  the exported input is cut off: kept the complete part, set the count to match,
+  and your code still fails on it. What follows comes from that part, not the whole test.
+```
+
+The result is a small input that fails, but it is a small input made from the visible part of the test, not from the whole test. If your bug lives past the cut, this will not find it.
+
+When the complete part passes, there is nothing honest to shrink, and the tool says so:
+
+```
+cfmin: the exported input is cut short, and the complete part of it does not fail
+       under this oracle, so there is nothing to shrink here.
+```
+
+`--no-salvage` turns this off and refuses a cut-off input outright. If you do need the whole test, stress mode above is the way that works: submit a program that prints stdin (see "Printing stdin yourself" below), save its output as `full.txt`, and pass `--input full.txt`.
+
+## Printing stdin yourself, if you want the whole test
+
+This program prints stdin and nothing else. Submit it to the same problem, copy the output, and you have the beginning of the real test:
 
 ```cpp
 #include <bits/stdc++.h>
@@ -94,6 +153,10 @@ The first line is kept as a header by default, because it is usually the number 
 | `--ref FILE` | correct solution, `.cpp` / `.py` / `.java` |
 | `--checker CMD` | your own judge, exit 0 means still fails |
 | `--input FILE` | use this input instead of the one in the case, or the full input when the case is cut |
+| `--gen CMD` | stress mode: a program that prints one test, seed in argv[1] and `$CFMIN_SEED` |
+| `--tests N` | stress mode: how many generated tests to try (default 200) |
+| `--seed-start N` | stress mode: first seed (default 1) |
+| `--no-salvage` | refuse a cut-off input instead of keeping its complete part |
 | `--code FILE` | use this source instead of the one in the case |
 | `--lang cpp\|python\|java` | needed with `--code` when the extension is not the source of the language |
 | `--mode auto\|lines\|tokens` | how to split the input |
@@ -112,6 +175,8 @@ python cfmin.py --code sol.cpp --input in.txt --lang cpp --ref correct.cpp
 ## Limits you should know
 
 - **It does not find the bug.** It gives you a small input. Reading that input and stepping through your code is still your job.
+- **Stress mode is only as good as the generator.** It finds what the generator prints. A generator with a narrow range, or one that never prints the shape your code mishandles, will report no difference and the tool exits with code 3. That is a limit of the search, not proof your code is right.
+- **A salvaged input is a prefix.** When the exported test was cut, the shrunk result comes from the visible part. If the bug only shows later in the test, this will not find it, and the tool says the result came from a part.
 - **The result is only as good as the reference.** If `correct.cpp` is wrong, every answer the tool gives is wrong, quietly. It does check one thing first: the original input must fail under the reference, or it stops and tells you so.
 - **Random or unstable solutions.** A solution that uses `rand()`, uninitialised memory, or a pointer into freed memory can behave differently run to run, and the minimized input may stop failing. Shrinking assumes the same input gives the same answer.
 - **Time and memory limits do not travel.** A time-limit failure on Codeforces may pass in a second on your machine, and a memory-limit failure needs the same limit locally. The tool measures only "crashed" and "took longer than `--timeout`".
@@ -125,9 +190,9 @@ python cfmin.py --code sol.cpp --input in.txt --lang cpp --ref correct.cpp
 
 Checked on 2026-12-11 on Linux with g++ 11.4, Python 3.10 and JDK 17:
 
-- `tests/run_tests.py` runs seven checks and all seven pass: a C++ wrong answer with `--ref` shrinks from 12 numbers to `1 -10` in 5 runs (`min.yours` = `0`, `min.expected` = `-10`), the same case in Python shrinks the same way, a case saved with Windows line endings shrinks the same way, the `--checker` oracle gives the same result, a wrong answer without a judge is refused, a truncated case is refused, and a runtime-error case shrinks to `6 2 6 5 3 5 8` in 15 runs with the program still crashing on it.
+- `tests/run_tests.py` runs ten checks and all ten pass: a C++ wrong answer with `--ref` shrinks from 12 numbers to `1 -10` in 5 runs (`min.yours` = `0`, `min.expected` = `-10`); the same case in Python shrinks the same way; a case saved with Windows line endings shrinks the same way; the `--checker` oracle gives the same result; a wrong answer without a judge is refused; a cut-off input whose complete part still fails shrinks to `1 -2`; a cut-off input whose complete part passes is refused; `--no-salvage` refuses it too; stress mode with a 1-to-4-number generator finds a failing test at seed 1 and shrinks it to `1 -1`; and a runtime-error case shrinks to `6 2 6 5 3 5 8` in 15 runs with the program still crashing on it.
 - A Java solution whose public class is not `Main` compiles and shrinks correctly.
-- The full path from the extension: a captured real submission page (wrong answer on test 2, input cut at 428 characters) exported through the panel's button, then refused by the tool for being cut short, with a message pointing at the stdin-printing program above. A fixture page with a complete test exported the same way and shrank from 4 lines to `1 / 6 7`, with `YES` against an expected `NO`.
+- The full path from the extension: a captured real submission page (wrong answer on test 2, input cut at 428 characters) exported through the panel's button. The tool kept the complete part, found that the visible part still fails, and shrank it; on a cut input whose visible part passes it refuses and points at the stdin-printing program. A fixture page with a complete test exported the same way and shrank from 4 lines to `1 / 6 7`, with `YES` against an expected `NO`.
 - The extension's export was checked in a real Chromium browser (Microsoft Edge 159): the button renders in the panel, and the file it saves is `cfmin-case.json` with the source, test, verdict, language and truncation flags. The source it extracts from the page compiles with g++ (`#include <bits/stdc++.h>` comes back intact, not `&lt;`).
 
 Not verified:

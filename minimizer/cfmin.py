@@ -38,9 +38,10 @@ import sys
 import tempfile
 import time
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 MAX_RUNS_DEFAULT = 4000
 TIMEOUT_DEFAULT = 5.0
+TESTS_DEFAULT = 200
 
 
 def tokens(text):
@@ -232,6 +233,65 @@ def guess_mode(text):
     return "tokens"
 
 
+def split_case(text, mode):
+    """Split an input into the (header, body) pair the shrinker works on."""
+    lines = text.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    header = lines[0] if len(lines) > 1 else None
+    body = lines[1:] if header is not None else lines
+    if mode == "tokens" and header is not None:
+        parts = header.split()
+        body = parts[1:] + [l for l in body if l.strip()]
+        header = parts[0] if parts else None
+    if mode == "tokens":
+        body = " ".join(body).split()
+    return header, body
+
+
+def cut_partial_token(text):
+    """Drop the trailing token of a cut-off input: it may be half a number."""
+    if not text or text.endswith("\n"):
+        return text
+    i = max(text.rfind(" "), text.rfind("\n"), text.rfind("\t"))
+    return text[:i] if i > 0 else ""
+
+
+def salvage_input(text, mode, oracle):
+    """Keep the complete part of a cut-off input, and check that it still fails.
+
+    Returns (text, header, body, count_was_fixed) or None. The count rewrite is
+    tried first, because it is what makes the usual "n, then n items" input
+    valid again; the untouched prefix is the fallback, for inputs whose first
+    number is a capacity rather than a count.
+    """
+    cut = cut_partial_token(text)
+    if not cut.strip():
+        return None
+    header, body = split_case(cut, mode)
+    candidate = render(header, body, mode, True)
+    if oracle.fails(candidate):
+        return candidate, header, body, True
+    plain = cut.rstrip("\n") + "\n"
+    if plain != candidate and oracle.fails(plain):
+        return plain, header, body, False
+    return None
+
+
+def generate(cmd, seed, timeout):
+    """Run the generator for one seed and return the test it printed."""
+    env = os.environ.copy()
+    env["CFMIN_SEED"] = str(seed)
+    try:
+        res = subprocess.run("%s %d" % (cmd, seed), shell=True, capture_output=True,
+                             text=True, timeout=timeout, env=env)
+    except subprocess.TimeoutExpired:
+        raise SystemExit("cfmin: the generator did not finish within %gs (seed %d)." % (timeout, seed))
+    if res.returncode != 0:
+        raise SystemExit("cfmin: the generator failed (seed %d):\n%s" % (seed, (res.stderr or "")[:1500]))
+    return res.stdout
+
+
 def load_case(path):
     with open(path, "r", encoding="utf-8") as fh:
         data = json.load(fh)
@@ -249,6 +309,11 @@ def main(argv=None):
     ap.add_argument("--lang", choices=["cpp", "python", "java"], help="language of the solution")
     ap.add_argument("--ref", help="a correct solution for the same problem (cpp/python/java by extension)")
     ap.add_argument("--checker", help="shell command that exits 0 when a candidate input still fails")
+    ap.add_argument("--gen", help="stress mode: a program that prints one random test case; the seed "
+                                  "is passed as its first argument and in $CFMIN_SEED")
+    ap.add_argument("--tests", type=int, default=TESTS_DEFAULT,
+                    help="stress mode: how many generated tests to try (default %d)" % TESTS_DEFAULT)
+    ap.add_argument("--seed-start", type=int, default=1, help="stress mode: first seed (default 1)")
     ap.add_argument("--mode", choices=["auto", "lines", "tokens"], default="auto")
     ap.add_argument("--max-runs", type=int, default=MAX_RUNS_DEFAULT,
                     help="stop after this many runs (default %d)" % MAX_RUNS_DEFAULT)
@@ -257,8 +322,13 @@ def main(argv=None):
     ap.add_argument("--out", default="cfmin-out", help="directory for min.in / min.yours (default cfmin-out)")
     ap.add_argument("--no-keep-first", action="store_true", help="allow the first line to be removed too")
     ap.add_argument("--no-fix-count", action="store_true", help="never rewrite a leading count")
+    ap.add_argument("--no-salvage", action="store_true",
+                    help="refuse a cut-off input instead of keeping its complete part")
     ap.add_argument("--version", action="version", version="cfmin " + VERSION)
     args = ap.parse_args(argv)
+
+    if args.gen and args.input:
+        raise SystemExit("cfmin: --gen makes its own tests, so drop --input.")
 
     case = {}
     if args.case:
@@ -275,33 +345,15 @@ def main(argv=None):
     if not lang:
         raise SystemExit("cfmin: no language. Pass --lang cpp|python|java.")
 
-    input_text = case.get("input") or ""
-    if args.input:
-        with open(args.input, "r", encoding="utf-8") as fh:
-            input_text = fh.read()
-    if not input_text:
-        raise SystemExit("cfmin: no input. Pass --input or use a case file that carries one.")
-    # Windows editors save CRLF; the input is rebuilt with \n, so normalize once.
-    input_text = input_text.replace("\r\n", "\n").replace("\r", "\n")
-    if case.get("input_truncated") and not args.input:
-        raise SystemExit(
-            "cfmin: the exported input is cut short. Codeforces showed only about 400 characters.\n"
-            "       Get the full input first: submit a program that prints stdin (the C++ one is in\n"
-            "       minimizer/README.md), save its output as a file, then run:\n"
-            "         python cfmin.py CASE --input full.txt")
-
     verdict = (case.get("verdict") or "").upper()
-    mode = args.mode
-    if mode == "auto":
-        mode = guess_mode(input_text)
-
+    crash_verdict = bool(re.search(r"RUNTIME|TIME_LIMIT|IDLENESS|MEMORY", verdict))
     if args.checker:
         oracle_mode = "checker"
     elif args.ref:
         oracle_mode = "ref"
     else:
         oracle_mode = "crash"
-    if oracle_mode == "crash" and not re.search(r"RUNTIME|TIME_LIMIT|IDLENESS|MEMORY", verdict):
+    if oracle_mode == "crash" and verdict and not crash_verdict:
         raise SystemExit(
             "cfmin: this case is a %s, and a smaller input can only be called 'still failing'\n"
             "       if something can judge it. A wrong answer needs a judge:\n"
@@ -324,41 +376,109 @@ def main(argv=None):
         os.makedirs(ref_dir)
         ref_runner = Runner(ref_lang, ref_source, ref_dir, args.timeout)
 
+    out_dir = args.out
+    os.makedirs(out_dir, exist_ok=True)
+
     oracle = Oracle(runner, oracle_mode, ref=type("R", (), {"runner": ref_runner})() if ref_runner else None,
-                    checker=args.checker, case_dir=os.path.abspath(args.out),
+                    checker=args.checker, case_dir=os.path.abspath(out_dir),
                     expected=case.get("answer"),
-                    crash_ok=bool(re.search(r"RUNTIME|TIME_LIMIT|IDLENESS|MEMORY", verdict)))
+                    crash_ok=crash_verdict)
 
     log("cfmin %s - %s, %s oracle" % (VERSION, lang, oracle_mode))
-    log("  case: %s" % (args.case or "command line"))
+    if args.case:
+        log("  case: %s" % args.case)
     if verdict:
         log("  verdict: %s" % verdict)
+    elif oracle_mode == "crash":
+        log("  no verdict: an input counts only if your code crashes or times out")
+
+    found_seed = None
+    input_text = ""
+    if args.gen:
+        log("  generator: %s" % args.gen)
+        log("  %d tests, seeds %d to %d" % (args.tests, args.seed_start, args.seed_start + args.tests - 1))
+        t0 = time.time()
+        tried = 0
+        for i in range(args.tests):
+            seed = args.seed_start + i
+            test = generate(args.gen, seed, args.timeout)
+            if not test.strip():
+                continue
+            tried += 1
+            if oracle.fails(test):
+                found_seed = seed
+                input_text = test
+                break
+        if found_seed is None:
+            log("")
+            log("No difference in %d generated tests (%.1fs)." % (tried, time.time() - t0))
+            log("The generator may never produce the shape that breaks your code. Make it smaller and more varied.")
+            shutil.rmtree(work, ignore_errors=True)
+            return 3
+        with open(os.path.join(out_dir, "found.in"), "w", encoding="utf-8", newline="") as fh:
+            fh.write(input_text)
+        log("  seed %d: your code differs on a %d-character test, kept as found.in"
+            % (found_seed, len(input_text)))
+    else:
+        input_text = case.get("input") or ""
+        if args.input:
+            with open(args.input, "r", encoding="utf-8") as fh:
+                input_text = fh.read()
+        if not input_text:
+            raise SystemExit("cfmin: no input. Pass --input or use a case file that carries one.")
+        # Windows editors save CRLF; the input is rebuilt with \n, so normalize once.
+        input_text = input_text.replace("\r\n", "\n").replace("\r", "\n")
+
+    mode = guess_mode(input_text) if args.mode == "auto" else args.mode
+
+    salvaged = False
+    salvage_fixed = True
+    salvage_header = None
+    salvage_body = None
+    if not args.gen and case.get("input_truncated") and not args.input:
+        if args.no_salvage:
+            raise SystemExit(
+                "cfmin: the exported input is cut short. Codeforces showed only about 400 characters.\n"
+                "       Get the full input first: submit a program that prints stdin (the C++ one is in\n"
+                "       minimizer/README.md), save its output as a file, then run:\n"
+                "         python cfmin.py CASE --input full.txt")
+        got = salvage_input(input_text, mode, oracle)
+        if got is None:
+            raise SystemExit(
+                "cfmin: the exported input is cut short, and the complete part of it does not fail\n"
+                "       under this oracle, so there is nothing to shrink here.\n"
+                "       Get the full input first: submit a program that prints stdin (the C++ one is in\n"
+                "       minimizer/README.md), save its output as a file, then run:\n"
+                "         python cfmin.py CASE --input full.txt")
+        input_text, salvage_header, salvage_body, salvage_fixed = got
+        salvaged = True
+        if salvage_fixed:
+            log("  the exported input is cut off: kept the complete part, set the count to match,")
+        else:
+            log("  the exported input is cut off: kept the complete part as it was,")
+        log("  and your code still fails on it. What follows comes from that part, not the whole test.")
 
     t0 = time.time()
     if not oracle.fails(input_text):
         log("\nThe original input does NOT fail under this oracle, so there is nothing to shrink.")
         log("If the program fails on Codeforces but not here, check the reference or the checker.")
+        shutil.rmtree(work, ignore_errors=True)
         return 2
 
-    lines = input_text.split("\n")
-    if lines and lines[-1] == "":
-        lines.pop()
-    keep_first = (not args.no_keep_first) and len(lines) > 1
-    header = lines[0] if keep_first else None
-    body = lines[1:] if keep_first else lines
+    if salvaged:
+        header, body = salvage_header, salvage_body
+    else:
+        header, body = split_case(input_text, mode)
+    if args.no_keep_first and header is not None:
+        body = [header] + body
+        header = None
 
-    if mode == "tokens" and header is not None:
-        header_parts = header.split()
-        body = header_parts[1:] + [l for l in body if l.strip()]
-        header = header_parts[0] if header_parts else None
-    if mode == "tokens":
-        body = " ".join(body).split()
     orig_count = len(body) + (1 if header is not None else 0)
     log("  original: %d %s, %d chars" % (orig_count,
                                         "items" if mode == "tokens" else "lines", len(input_text)))
 
     runs_left = [max(0, args.max_runs - oracle.runs)]
-    fix_count = not args.no_fix_count
+    fix_count = (not args.no_fix_count) and salvage_fixed
 
     def candidate(subset):
         return render(header, subset, mode, fix_count)
@@ -369,10 +489,13 @@ def main(argv=None):
     body = ddmin(body, still_fails, args.max_runs, runs_left)
     final_text = candidate(body)
     still = oracle.fails(final_text)
+    if not still and fix_count:
+        plain = render(header, body, mode, False)
+        if plain != final_text and oracle.fails(plain):
+            final_text = plain
+            still = True
     elapsed = time.time() - t0
 
-    out_dir = args.out
-    os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "min.in"), "w", encoding="utf-8", newline="") as fh:
         fh.write(final_text)
     code, mine_out, slow = runner.run(final_text)
@@ -393,6 +516,8 @@ def main(argv=None):
         len(body) + (1 if header is not None else 0), unit,
         len(input_text), len(final_text)))
     log("  still fails under the oracle: %s" % ("yes" if still else "NO - see the note below"))
+    if found_seed is not None:
+        log("  found by generator seed %d (rerun it with: %s %d)" % (found_seed, args.gen, found_seed))
     if runs_left[0] <= 0:
         log("  stopped at the --max-runs limit; the result is smaller but may not be minimal")
     if not still:

@@ -115,13 +115,20 @@ def main():
                          0, want={"min.in": "1 -10\n"}))
     results.append(check("wrong answer with no oracle is refused", [case("case_max.json")],
                          1, contains="needs a judge"))
-    tmpdir = tempfile.mkdtemp(prefix="cfmin-test-")
-    data = json.load(open(case("case_max.json")))
-    data["input_truncated"] = True
-    path = os.path.join(tmpdir, "trunc.json")
-    json.dump(data, open(path, "w"))
-    results.append(check("truncated input is refused", [path], 1, contains="cut short"))
-    shutil.rmtree(tmpdir, ignore_errors=True)
+    results.append(check("cut-off input: the complete part still fails", [case("case_cut.json"),
+                                                                          "--ref", case("solution_correct.cpp")],
+                         0, want={"min.in": "1 -2\n"}))
+    results.append(check("cut-off input that passes is refused", [case("case_cut_passes.json"),
+                                                                  "--ref", case("solution_correct.cpp")],
+                         1, contains="cut short"))
+    results.append(check("--no-salvage refuses a cut-off input", [case("case_cut.json"), "--ref",
+                                                                  case("solution_correct.cpp"), "--no-salvage"],
+                         1, contains="cut short"))
+    results.append(check("stress mode finds and shrinks a failing test",
+                         ["--code", case("solution_buggy.cpp"), "--lang", "cpp",
+                          "--gen", "%s %s" % (sys.executable, case("gen_max.py")),
+                          "--tests", "40", "--ref", case("solution_correct.cpp")],
+                         0, contains="found by generator seed"))
     results.append(crash_case())
 
     print()

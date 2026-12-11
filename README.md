@@ -24,16 +24,20 @@ The panel is built for small tests, the ones that arrive complete and that you c
 
 Knowing which test fails is half of it. A 10000-line input is the other half, and you cannot print it, step through it or reason about it.
 
-`minimizer/cfmin.py` shrinks the failing test to the smallest input that still fails. It runs on your machine, needs Python 3 and a compiler, and never submits anything. The panel's **Send to the minimizer** button downloads `cfmin-case.json` with your code, the test and the jury answer, so there is no copy and paste:
+`minimizer/cfmin.py` shrinks a failing test to the smallest input that still fails. It runs on your machine, needs Python 3 and a compiler, and never submits anything. Two ways in:
+
+- **From the panel.** **Send to the minimizer** downloads `cfmin-case.json` with your code, the test and the jury answer, so there is no copy and paste.
+- **Stress mode.** Give it a generator and a correct solution and it makes its own small tests, runs both programs, and shrinks the first test where they disagree. That is the answer when the real test is too big to see.
 
 ```
 cd minimizer
 python cfmin.py cfmin-case.json --ref correct.cpp
+python cfmin.py --code sol.cpp --lang cpp --gen "python gen.py" --ref correct.cpp
 ```
 
-It needs a correct solution for the same problem (`--ref`) so it can tell whether a smaller input still fails, and it prints the shrink as it goes. On the fixture case it turns `3 / 12 2 / 6 7 / 99 79` into `1 / 6 7`: one query, where the buggy program prints `YES` and the right answer is `NO`.
+It needs a correct solution for the same problem (`--ref`) so it can tell whether a smaller input still fails. If the exported test was cut at Codeforces' ~400-character limit, it keeps the part that arrived, checks that your code still fails on it, and shrinks that; if the visible part passes, it says so instead of guessing.
 
-Full instructions, the other two ways to judge a candidate (your own checker command, and crash mode for runtime and time-limit failures), and the honest limits are in [minimizer/README.md](minimizer/README.md).
+Full instructions, the generator contract, the other two ways to judge a candidate (your own checker command, and crash mode for runtime and time-limit failures), and the honest limits are in [minimizer/README.md](minimizer/README.md).
 
 ## Install
 
@@ -113,7 +117,7 @@ Edge uses the same Manifest V3 package with no changes. Verified on Microsoft Ed
 
 `fixture-list.html` is the same idea for a submissions list: it carries the real row markup (the `a.view-source` id link, the author and problem cells) and reproduces Codeforces' source popup, so the per-row link and the popup link can be checked offline.
 
-The minimizer has its own checks: `python minimizer/tests/run_tests.py` (needs g++) runs seven cases and prints one line each.
+The minimizer has its own checks: `python minimizer/tests/run_tests.py` (needs g++) runs ten cases and prints one line each, including stress mode and both cut-off paths.
 
 Files: `manifest.json`, `content.js` (all the logic), `style.css`, `fixture.html`, three icons. The minimizer lives in `minimizer/`: `cfmin.py`, `README.md`, and `tests/` with the cases and the checks.
 
