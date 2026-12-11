@@ -1,0 +1,411 @@
+#!/usr/bin/env python3
+"""cfmin - shrink a failing Codeforces test to the smallest input that still fails.
+
+It takes the case your extension exported (cfmin-case.json: your source, the
+test input, the expected answer, the verdict) and runs delta debugging on the
+input until no smaller version of it still fails.
+
+Oracles: the tool can only tell that a smaller input "still fails" if something
+can judge the answer. Pick one:
+
+  --ref FILE      a correct solution for the same problem. A candidate input is
+                  kept when your program's output differs from the reference's.
+  --checker CMD   your own judge. It gets the candidate input on stdin and the
+                  case directory in $CFMIN_CASE; exit 0 means "still fails".
+  crash mode      automatic when the verdict is a runtime error or a time limit
+                  and no --ref/--checker is given: a candidate is kept when your
+                  program exits non-zero or times out.
+
+A wrong answer with no reference cannot be minimized honestly: nobody can tell
+whether a smaller input is still wrong. The tool says so instead of guessing.
+
+Usage
+  python cfmin.py cfmin-case.json --ref correct.cpp
+  python cfmin.py cfmin-case.json --ref correct.cpp --input full.txt
+  python cfmin.py --code sol.cpp --input in.txt --lang cpp --ref correct.cpp
+  python cfmin.py cfmin-case.json --checker "python judge.py"
+
+No third-party packages, no network, nothing outside the case directory.
+"""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+VERSION = "1.0.0"
+MAX_RUNS_DEFAULT = 4000
+TIMEOUT_DEFAULT = 5.0
+
+
+def tokens(text):
+    return text.split()
+
+
+def log(msg):
+    sys.stdout.write(msg + "\n")
+    sys.stdout.flush()
+
+
+class Runner:
+    """Compiles once and runs the program many times."""
+
+    def __init__(self, lang, source, workdir, timeout):
+        self.lang = lang
+        self.source = source
+        self.workdir = workdir
+        self.timeout = timeout
+        self.cmd = None
+        self.prepared = False
+
+    def _which(self, name):
+        path = shutil.which(name)
+        if not path:
+            raise SystemExit("cfmin: %s is not on PATH. Install it and reopen the terminal." % name)
+        return path
+
+    def prepare(self):
+        if self.prepared:
+            return
+        if self.lang == "cpp":
+            src = os.path.join(self.workdir, "solution.cpp")
+            exe = os.path.join(self.workdir, "solution.exe" if os.name == "nt" else "solution")
+            with open(src, "w", encoding="utf-8") as fh:
+                fh.write(self.source)
+            compiler = shutil.which("g++") or shutil.which("clang++")
+            if not compiler:
+                raise SystemExit("cfmin: no C++ compiler found (g++ or clang++).")
+            res = subprocess.run([compiler, "-O2", "-std=c++17", "-o", exe, src],
+                                 capture_output=True, text=True)
+            if res.returncode != 0:
+                raise SystemExit("cfmin: the C++ source did not compile:\n" + res.stderr[:2000])
+            self.cmd = [exe]
+        elif self.lang == "python":
+            src = os.path.join(self.workdir, "solution.py")
+            with open(src, "w", encoding="utf-8") as fh:
+                fh.write(self.source)
+            self.cmd = [sys.executable, src]
+        elif self.lang == "java":
+            m = re.search(r"\bpublic\s+(?:final\s+)?class\s+(\w+)", self.source)
+            name = m.group(1) if m else "Main"
+            src = os.path.join(self.workdir, name + ".java")
+            with open(src, "w", encoding="utf-8") as fh:
+                fh.write(self.source)
+            javac = self._which("javac")
+            res = subprocess.run([javac, "-d", self.workdir, src], capture_output=True, text=True)
+            if res.returncode != 0:
+                raise SystemExit("cfmin: the Java source did not compile:\n" + res.stderr[:2000])
+            self.cmd = [self._which("java"), "-cp", self.workdir, name]
+        else:
+            raise SystemExit("cfmin: unknown language %r (expected cpp, python or java)." % self.lang)
+        self.prepared = True
+
+    def run(self, input_text):
+        """Returns (returncode, stdout, timed_out). returncode None means crash."""
+        self.prepare()
+        try:
+            res = subprocess.run(self.cmd, input=input_text.encode("utf-8"),
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                 timeout=self.timeout, cwd=self.workdir)
+            return res.returncode, res.stdout.decode("utf-8", "replace"), False
+        except subprocess.TimeoutExpired:
+            return None, "", True
+        except OSError as exc:
+            raise SystemExit("cfmin: could not run the program: %s" % exc)
+
+
+class Oracle:
+    """Answers one question: does this candidate input still fail?"""
+
+    def __init__(self, runner, mode, ref=None, checker=None, case_dir=None, expected=None, crash_ok=False):
+        self.runner = runner
+        self.mode = mode
+        self.ref = ref
+        self.checker = checker
+        self.case_dir = case_dir
+        self.expected = expected
+        self.crash_ok = crash_ok
+        self.runs = 0
+        self.kept = 0
+
+    def fails(self, input_text):
+        self.runs += 1
+        if self.mode == "checker":
+            env = dict(os.environ)
+            env["CFMIN_CASE"] = self.case_dir or ""
+            try:
+                res = subprocess.run(self.checker, shell=True, input=input_text.encode("utf-8"),
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                     timeout=max(self.runner.timeout, 30), env=env)
+            except subprocess.TimeoutExpired:
+                return False
+            verdict = res.returncode == 0
+        elif self.mode == "ref":
+            mine_code, mine_out, mine_slow = self.runner.run(input_text)
+            ref_code, ref_out, ref_slow = self.ref.runner.run(input_text)
+            if ref_slow or ref_code not in (0, None):
+                return False          # the reference cannot judge this input
+            if mine_slow or mine_code not in (0, None):
+                verdict = self.crash_ok   # a crash only counts if the original crashed too
+            else:
+                verdict = tokens(mine_out) != tokens(ref_out)
+        else:                          # crash mode
+            code, _out, slow = self.runner.run(input_text)
+            verdict = slow or code not in (0, None)
+        if verdict:
+            self.kept += 1
+        return verdict
+
+def split_evenly(items, n):
+    k, m = divmod(len(items), n)
+    out, start = [], 0
+    for i in range(n):
+        end = start + k + (1 if i < m else 0)
+        if end > start:
+            out.append(items[start:end])
+        start = end
+    return out
+
+
+def ddmin(items, fails, max_runs, runs_left):
+    """Classic delta debugging: drop chunks while the failure survives."""
+    n = 2
+    while len(items) >= 2 and runs_left[0] > 0:
+        subsets = split_evenly(items, min(n, len(items)))
+        reduced = False
+        for i in range(len(subsets)):
+            if runs_left[0] <= 0:
+                break
+            cand = []
+            for j, subset in enumerate(subsets):
+                if j != i:
+                    cand.extend(subset)
+            if not cand:
+                continue
+            runs_left[0] -= 1
+            if fails(cand):
+                items = cand
+                n = max(n - 1, 2)
+                reduced = True
+                break
+        if not reduced:
+            if n >= len(items):
+                break
+            n = min(n * 2, len(items))
+    return items
+
+
+def render(header, body, mode, fix_count):
+    """Rebuild the input text from a (possibly rewritten) header and body."""
+    if mode == "tokens":
+        parts = list(body)
+        if header is not None:
+            head = header
+            if fix_count and re.fullmatch(r"\d+", header.strip() or "x") and len(body) != int(header):
+                head = str(len(body))
+            parts = [head] + parts
+        return " ".join(parts) + "\n"
+    lines = list(body)
+    if header is not None:
+        head = header
+        if fix_count and re.fullmatch(r"\d+", header.strip() or "x") and len(body) != int(header):
+            head = str(len(body))
+        lines = [head] + lines
+    return "\n".join(lines) + ("\n" if lines else "")
+
+
+def guess_mode(text):
+    """Lines when the input looks like T followed by T lines of equal width."""
+    lines = [l for l in text.split("\n") if l.strip()]
+    if len(lines) <= 3:
+        return "tokens"
+    widths = {len(l.split()) for l in lines[1:]}
+    if len(widths) == 1:
+        width = next(iter(widths))
+        if 1 <= width <= 8:
+            return "lines"
+    return "tokens"
+
+
+def load_case(path):
+    with open(path, "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+    for key in ("source", "language"):
+        if not data.get(key):
+            raise SystemExit("cfmin: %s has no %r field. Export the case again from the extension." % (path, key))
+    return data
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Shrink a failing Codeforces test to the smallest input that still fails.")
+    ap.add_argument("case", nargs="?", help="cfmin-case.json exported by CF Debug Kit")
+    ap.add_argument("--code", help="solution source file (instead of a case file)")
+    ap.add_argument("--input", help="input file (instead of, or overriding, the case file)")
+    ap.add_argument("--lang", choices=["cpp", "python", "java"], help="language of the solution")
+    ap.add_argument("--ref", help="a correct solution for the same problem (cpp/python/java by extension)")
+    ap.add_argument("--checker", help="shell command that exits 0 when a candidate input still fails")
+    ap.add_argument("--mode", choices=["auto", "lines", "tokens"], default="auto")
+    ap.add_argument("--max-runs", type=int, default=MAX_RUNS_DEFAULT,
+                    help="stop after this many runs (default %d)" % MAX_RUNS_DEFAULT)
+    ap.add_argument("--timeout", type=float, default=TIMEOUT_DEFAULT,
+                    help="seconds one run may take (default %g)" % TIMEOUT_DEFAULT)
+    ap.add_argument("--out", default="cfmin-out", help="directory for min.in / min.yours (default cfmin-out)")
+    ap.add_argument("--no-keep-first", action="store_true", help="allow the first line to be removed too")
+    ap.add_argument("--no-fix-count", action="store_true", help="never rewrite a leading count")
+    ap.add_argument("--version", action="version", version="cfmin " + VERSION)
+    args = ap.parse_args(argv)
+
+    case = {}
+    if args.case:
+        case = load_case(args.case)
+    source = case.get("source")
+    lang = args.lang or case.get("language")
+    if args.code:
+        with open(args.code, "r", encoding="utf-8") as fh:
+            source = fh.read()
+        if not lang:
+            lang = {"py": "python", "java": "java"}.get(os.path.splitext(args.code)[1].lstrip("."), "cpp")
+    if not source:
+        raise SystemExit("cfmin: no source. Pass a case file or --code.")
+    if not lang:
+        raise SystemExit("cfmin: no language. Pass --lang cpp|python|java.")
+
+    input_text = case.get("input") or ""
+    if args.input:
+        with open(args.input, "r", encoding="utf-8") as fh:
+            input_text = fh.read()
+    if not input_text:
+        raise SystemExit("cfmin: no input. Pass --input or use a case file that carries one.")
+    if case.get("input_truncated") and not args.input:
+        raise SystemExit(
+            "cfmin: the exported input is cut short. Codeforces showed only about 400 characters.\n"
+            "       Get the full input first: the panel's echo snippet prints stdin, submit it once,\n"
+            "       save the output as a file, then run:  python cfmin.py CASE --input full.txt")
+
+    verdict = (case.get("verdict") or "").upper()
+    mode = args.mode
+    if mode == "auto":
+        mode = guess_mode(input_text)
+
+    if args.checker:
+        oracle_mode = "checker"
+    elif args.ref:
+        oracle_mode = "ref"
+    else:
+        oracle_mode = "crash"
+    if oracle_mode == "crash" and not re.search(r"RUNTIME|TIME_LIMIT|IDLENESS|MEMORY", verdict):
+        raise SystemExit(
+            "cfmin: this case is a %s, and a smaller input can only be called 'still failing'\n"
+            "       if something can judge it. A wrong answer needs a judge:\n"
+            "         --ref correct.cpp      a correct solution for the same problem\n"
+            "         --checker \"...\"        your own judge, exit 0 = still fails\n"
+            "       Without one, shrinking would be guessing." % (verdict or "failure"))
+
+    work = tempfile.mkdtemp(prefix="cfmin-")
+    mine_dir = os.path.join(work, "mine")
+    os.makedirs(mine_dir)
+    runner = Runner(lang, source, mine_dir, args.timeout)
+
+    ref_runner = None
+    if args.ref:
+        ext = os.path.splitext(args.ref)[1].lstrip(".").lower()
+        ref_lang = {"py": "python", "java": "java"}.get(ext, "cpp")
+        with open(args.ref, "r", encoding="utf-8") as fh:
+            ref_source = fh.read()
+        ref_dir = os.path.join(work, "ref")
+        os.makedirs(ref_dir)
+        ref_runner = Runner(ref_lang, ref_source, ref_dir, args.timeout)
+
+    oracle = Oracle(runner, oracle_mode, ref=type("R", (), {"runner": ref_runner})() if ref_runner else None,
+                    checker=args.checker, case_dir=os.path.abspath(args.out),
+                    expected=case.get("answer"),
+                    crash_ok=bool(re.search(r"RUNTIME|TIME_LIMIT|IDLENESS|MEMORY", verdict)))
+
+    log("cfmin %s - %s, %s oracle" % (VERSION, lang, oracle_mode))
+    log("  case: %s" % (args.case or "command line"))
+    if verdict:
+        log("  verdict: %s" % verdict)
+
+    t0 = time.time()
+    if not oracle.fails(input_text):
+        log("\nThe original input does NOT fail under this oracle, so there is nothing to shrink.")
+        log("If the program fails on Codeforces but not here, check the reference or the checker.")
+        return 2
+
+    lines = input_text.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    keep_first = (not args.no_keep_first) and len(lines) > 1
+    header = lines[0] if keep_first else None
+    body = lines[1:] if keep_first else lines
+
+    if mode == "tokens" and header is not None:
+        header_parts = header.split()
+        body = header_parts[1:] + [l for l in body if l.strip()]
+        header = header_parts[0] if header_parts else None
+    if mode == "tokens":
+        body = " ".join(body).split()
+    orig_count = len(body) + (1 if header is not None else 0)
+    log("  original: %d %s, %d chars" % (orig_count,
+                                        "items" if mode == "tokens" else "lines", len(input_text)))
+
+    runs_left = [max(0, args.max_runs - oracle.runs)]
+    fix_count = not args.no_fix_count
+
+    def candidate(subset):
+        return render(header, subset, mode, fix_count)
+
+    def still_fails(subset):
+        return oracle.fails(candidate(subset))
+
+    body = ddmin(body, still_fails, args.max_runs, runs_left)
+    final_text = candidate(body)
+    still = oracle.fails(final_text)
+    elapsed = time.time() - t0
+
+    out_dir = args.out
+    os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, "min.in"), "w", encoding="utf-8", newline="") as fh:
+        fh.write(final_text)
+    code, mine_out, slow = runner.run(final_text)
+    with open(os.path.join(out_dir, "min.yours"), "w", encoding="utf-8", newline="") as fh:
+        fh.write(mine_out)
+    expected_written = False
+    if ref_runner is not None:
+        _code, ref_out, _slow = ref_runner.run(final_text)
+        with open(os.path.join(out_dir, "min.expected"), "w", encoding="utf-8", newline="") as fh:
+            fh.write(ref_out)
+        expected_written = True
+
+    log("")
+    log("done in %.1fs, %d runs, %d of them kept" % (elapsed, oracle.runs, oracle.kept))
+    unit = "items" if mode == "tokens" else "lines"
+    log("  %d %s -> %d %s, %d chars -> %d chars" % (
+        orig_count, unit,
+        len(body) + (1 if header is not None else 0), unit,
+        len(input_text), len(final_text)))
+    log("  still fails under the oracle: %s" % ("yes" if still else "NO - see the note below"))
+    if runs_left[0] <= 0:
+        log("  stopped at the --max-runs limit; the result is smaller but may not be minimal")
+    if not still:
+        log("  the final candidate no longer fails, which should not happen; report it as a bug")
+    log("")
+    log("  " + os.path.join(out_dir, "min.in") + "      the small input")
+    log("  " + os.path.join(out_dir, "min.yours") + "   your program's output on it")
+    if expected_written:
+        log("  " + os.path.join(out_dir, "min.expected") + "  the reference's answer for this smaller input")
+    elif case.get("answer"):
+        log("  (no --ref, so no expected answer is written: the case's answer belongs to the original input)")
+    log("")
+    log(final_text if len(final_text) <= 2000 else final_text[:2000] + "\n... (see min.in)")
+    shutil.rmtree(work, ignore_errors=True)
+    return 0 if still else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -16,6 +16,21 @@ On a submission page with a failing verdict (wrong answer, runtime error, time l
 - **Truncation warning.** Codeforces cuts the shown test data at roughly 400 characters. When the text looks cut, the block is badged "possibly cut off" with the reason, and the download is named `.PARTIAL` so a partial file cannot be mistaken for the full test.
 - **Echo snippet** for C++17, Python 3 and Java: a small program that prints a 400-character window of stdin, with a "start at character" field so you can page through a long input. Copy it and submit it yourself.
 
+## Shrinking the failing test: `cfmin`
+
+Knowing which test fails is half of it. A 10000-line input is the other half, and you cannot print it, step through it or reason about it.
+
+`minimizer/cfmin.py` shrinks the failing test to the smallest input that still fails. It runs on your machine, needs Python 3 and a compiler, and never submits anything. The panel's **Send to the minimizer** button downloads `cfmin-case.json` with your code, the test and the jury answer, so there is no copy and paste:
+
+```
+cd minimizer
+python cfmin.py cfmin-case.json --ref correct.cpp
+```
+
+It needs a correct solution for the same problem (`--ref`) so it can tell whether a smaller input still fails, and it prints the shrink as it goes. On the fixture case it turns `3 / 12 2 / 6 7 / 99 79` into `1 / 6 7`: one query, where the buggy program prints `YES` and the right answer is `NO`.
+
+Full instructions, the other two ways to judge a candidate (your own checker command, and crash mode for runtime and time-limit failures), and the honest limits are in [minimizer/README.md](minimizer/README.md).
+
 ## Install
 
 1. Download this repository (Code → Download ZIP, then unzip it).
@@ -67,6 +82,8 @@ Verified two ways, both on 2026-12-10:
 
 A second real page was replayed the same way: `https://codeforces.com/problemset/submission/559/401560315`, a runtime error on test 3. The panel picked test 3, read `RUNTIME_ERROR`, 281 ms, 259052 KB and the checker comment ("Exit code is -1073741571"), and reported that the participant output had 0 tokens against a 1-token answer instead of pretending to diff nothing.
 
+The **Send to the minimizer** button was checked in Microsoft Edge 159 on the same replayed page: it renders in the panel, and the file it saves (`cfmin-case.json`) carries the source, the test, the verdict, the language and the truncation flags, with the source byte for byte as submitted (`#include <bits/stdc++.h>` comes back intact and compiles) and the input marked as cut, which is what the local tool needs to refuse it.
+
 All three echo snippets were compiled and run against a test input (g++, python3, javac 17) and their output was byte-identical to the input. Paging was checked too: with "start at character" set to 400, all three print exactly the next 400 characters, so a long input can be walked through in chunks.
 
 Not verified, and it matters:
@@ -82,7 +99,7 @@ If Codeforces changes its markup, the panel either does not appear or says it co
 
 ## Store packages
 
-`dist/cf-debug-kit-1.0.0.zip` is the upload package (manifest, content script, styles and icons only; the fixture is a development file and is not included). `dist/cf-debug-kit-1.0.0-edge.zip` is the same package byte for byte, named for the Edge submission.
+`dist/cf-debug-kit-1.1.0.zip` is the upload package (manifest, content script, styles and icons only; the fixture is a development file and is not included, and the minimizer is a separate local tool that is not part of the extension package). `dist/cf-debug-kit-1.1.0-edge.zip` is the same package byte for byte, named for the Edge submission.
 
 - Chrome Web Store: `store/listing.md` (listing copy), `store/permissions.md` (permission justifications), `store/screenshots/` (three 1280x800 screenshots).
 - Microsoft Edge Add-ons: `store/edge/listing.md` (Partner Center fields and search terms), `store/edge/privacy-answers.md` (privacy and permission answers), `store/edge/certification-notes.md` (notes for the reviewer), `store/edge/steps.md` (publishing steps), `store/edge/assets/` (300x300 store logo and 440x280 promotional tile).
@@ -91,9 +108,11 @@ Edge uses the same Manifest V3 package with no changes. Verified on Microsoft Ed
 
 ## Development
 
-`fixture.html` renders the panel offline with synthetic test data: open it in a browser, or with `?auto=1` to load the test details automatically. It loads `content.js` and `style.css` directly, so there is no build step.
+`fixture.html` renders the panel offline with synthetic test data, including a submitted-source block so the export button can be exercised: open it in a browser, or with `?auto=1` to load the test details automatically. It loads `content.js` and `style.css` directly, so there is no build step.
 
-Files: `manifest.json`, `content.js` (all the logic), `style.css`, `fixture.html`, three icons.
+The minimizer has its own checks: `python minimizer/tests/run_tests.py` (needs g++) runs six cases and prints one line each.
+
+Files: `manifest.json`, `content.js` (all the logic), `style.css`, `fixture.html`, three icons. The minimizer lives in `minimizer/`: `cfmin.py`, `README.md`, and `tests/` with the cases and the checks.
 
 ## License
 

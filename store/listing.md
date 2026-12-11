@@ -25,6 +25,7 @@ On a submission that did not pass, the panel shows the test that failed:
 - the checker comment Codeforces sends, when there is one
 - a clear warning when Codeforces has cut the shown test short, and downloads named .PARTIAL so a partial file cannot be mistaken for the full test
 - an echo snippet for C++17, Python 3 and Java that prints a 400-character window of stdin, with a "start at character" field so you can page through a long input yourself
+- a button that downloads the failing test, your submitted code and the jury answer as one file for the companion local tool that shrinks the test to its smallest failing input
 
 Nothing is stored, nothing is sent anywhere, and the extension never submits code. Every submit stays yours.
 

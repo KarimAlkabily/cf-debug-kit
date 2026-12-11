@@ -11,7 +11,7 @@ Microsoft's store is free for individuals: no registration fee. Everything below
 
 ## 2. Create the submission
 1. In Partner Center, go to the Edge program, then "Create new extension".
-2. Upload `dist/cf-debug-kit-1.0.0-edge.zip` from the repository. It contains manifest.json at the root, content.js, style.css and the three icons, and nothing else.
+2. Upload `dist/cf-debug-kit-1.1.0-edge.zip` from the repository. It contains manifest.json at the root, content.js, style.css and the three icons, and nothing else.
 3. Wait for the package to be validated. Manifest V3 is supported by Edge, so no manifest change is needed.
 
 ## 3. Fill the listing

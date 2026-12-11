@@ -1,0 +1,14 @@
+{
+  "tool": "cf-debug-kit",
+  "version": 1,
+  "problem": "TESTCRASH",
+  "submission": "1",
+  "test": "3",
+  "verdict": "RUNTIME_ERROR",
+  "language": "cpp",
+  "source": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<int> a(n);\n    for (int i = 0; i < n; i++) cin >> a[i];\n    if (n >= 6) {                 // bug: out of bounds once there are 6 or more\n        volatile int* p = nullptr;\n        *p = 1;\n    }\n    cout << a[0] << \"\\n\";\n    return 0;\n}\n",
+  "input": "12\n3 1 4 1 5 9 2 6 5 3 5 8\n",
+  "input_truncated": false,
+  "answer": "3\n",
+  "answer_truncated": false
+}

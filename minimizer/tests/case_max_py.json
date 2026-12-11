@@ -1,0 +1,15 @@
+{
+  "tool": "cf-debug-kit",
+  "version": 1,
+  "problem": "TESTMAX",
+  "submission": "123456789",
+  "test": "2",
+  "verdict": "WRONG_ANSWER",
+  "language": "python",
+  "language_label": "Python 3",
+  "source": "import sys\ndata = sys.stdin.read().split()\nif not data:\n    sys.exit(0)\nn = int(data[0])\nnums = list(map(int, data[1:1 + n]))\nprint(max(nums) if max(nums) > 0 else 0)   # same bug, in Python\n",
+  "input": "12\n-5 -9 -3 -7 -12 -1 -8 -4 -11 -6 -2 -10\n",
+  "input_truncated": false,
+  "answer": "-1\n",
+  "answer_truncated": false
+}

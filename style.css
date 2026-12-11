@@ -224,3 +224,13 @@
   color: #5b6b7c;
 }
 .cfdk-warn li { margin-bottom: 3px; }
+
+.cfdk-minimizer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 0 2px;
+  border-top: 1px dashed #dbe3ec;
+  margin-bottom: 12px;
+}

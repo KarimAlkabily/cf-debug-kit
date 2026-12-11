@@ -115,6 +115,66 @@
     return pre.textContent;
   }
 
+  /* Codeforces renders the submitted source as one <li> per line, with a
+     non-breaking space in blank lines. Reading textContent alone would join
+     every line, so the list items are the reliable source of newlines. */
+  function readSource() {
+    var pre = document.querySelector('#program-source-text');
+    if (!pre) return null;
+    var lines = pre.querySelectorAll('li');
+    var out;
+    if (lines.length) {
+      out = Array.prototype.map.call(lines, function (li) {
+        return li.textContent.replace(/\u00a0/g, ' ').replace(/\s+$/, '');
+      });
+    } else {
+      out = pre.textContent.replace(/\u00a0/g, ' ').split('\n').map(function (l) { return l.replace(/\s+$/, ''); });
+    }
+    while (out.length && out[out.length - 1] === '') out.pop();
+    return out.length ? out.join('\n') + '\n' : null;
+  }
+
+  function buildCase(data, lang) {
+    var src = readSource();
+    return {
+      tool: 'cf-debug-kit',
+      version: 1,
+      created: new Date().toISOString(),
+      problem: problemCode(),
+      submission: submissionId(),
+      test: data.test,
+      verdict: data.verdict || '',
+      language: lang.key || '',
+      language_label: lang.label || '',
+      source: src || '',
+      input: data.input || '',
+      input_truncated: !!truncation(data.input).cut,
+      answer: data.answer || '',
+      answer_truncated: !!truncation(data.answer).cut
+    };
+  }
+
+  function minimizerRow(data, lang) {
+    var wrap = el('div', 'cfdk-minimizer');
+    var btn = el('button', 'cfdk-btn', 'Send to the minimizer');
+    var src = readSource();
+    var hint = el('span', 'cfdk-hint',
+      'Downloads cfmin-case.json with your code, this test and the answer, for the local tool.');
+    if (!src) {
+      btn.disabled = true;
+      hint.textContent = 'The submitted source is not on this page, so there is nothing to send.';
+    }
+    if (truncation(data.input).cut) {
+      hint.textContent = 'The input here is cut short, so the case is marked as truncated and the tool will ask for the full input.';
+    }
+    btn.addEventListener('click', function () {
+      download('cfmin-case.json', JSON.stringify(buildCase(data, lang), null, 2));
+    });
+    wrap.appendChild(btn);
+    wrap.appendChild(hint);
+    return wrap;
+  }
+
   function readBox(box) {
     var testNode = box.querySelector('.test');
     var verdictNode = box.querySelector('.verdict');
@@ -381,6 +441,10 @@
     }
     panelBody.appendChild(diff);
     }
+
+    panelBody.appendChild(minimizerRow(data, lang));
+    /* Test hook: lets the fixture and the repo's checks build the same export. */
+    window.__cfdkBuildCase = function () { return buildCase(data, lang); };
 
     var base = 'cf-' + problemCode() + '-test' + data.test;
     if (data.input != null) panelBody.appendChild(fileBlock('Input', data.input, base + '-input', '.in'));
