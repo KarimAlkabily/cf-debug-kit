@@ -58,24 +58,6 @@
     return { text: text, test: m ? parseInt(m[1], 10) : null, rejected: rejected };
   }
 
-  var LANG_TESTS = [
-    { key: 'python', re: /\b(Python|PyPy)\b/i },
-    { key: 'java', re: /\bJava\b/i },
-    { key: 'cpp', re: /(C\+\+|GNU G\+\+|msys2|\bGCC\b)/i }
-  ];
-
-  function readLanguage() {
-    var cells = $$('td');
-    for (var i = 0; i < cells.length; i++) {
-      var t = cells[i].textContent.replace(/\s+/g, ' ').trim();
-      if (!t || t.length > 80) continue;
-      for (var j = 0; j < LANG_TESTS.length; j++) {
-        if (LANG_TESTS[j].re.test(t)) return { key: LANG_TESTS[j].key, label: t };
-      }
-    }
-    return { key: null, label: '' };
-  }
-
   function realBoxes() {
     return $$('.tests-placeholder .roundbox').filter(function (b) {
       return !b.classList.contains('testResultBoxPrototype');
@@ -113,66 +95,6 @@
     var holder = pre.closest ? pre.closest('.file') : null;
     if (holder && window.getComputedStyle(holder).display === 'none') return null;
     return pre.textContent;
-  }
-
-  /* Codeforces renders the submitted source as one <li> per line, with a
-     non-breaking space in blank lines. Reading textContent alone would join
-     every line, so the list items are the reliable source of newlines. */
-  function readSource() {
-    var pre = document.querySelector('#program-source-text');
-    if (!pre) return null;
-    var lines = pre.querySelectorAll('li');
-    var out;
-    if (lines.length) {
-      out = Array.prototype.map.call(lines, function (li) {
-        return li.textContent.replace(/\u00a0/g, ' ').replace(/\s+$/, '');
-      });
-    } else {
-      out = pre.textContent.replace(/\u00a0/g, ' ').split('\n').map(function (l) { return l.replace(/\s+$/, ''); });
-    }
-    while (out.length && out[out.length - 1] === '') out.pop();
-    return out.length ? out.join('\n') + '\n' : null;
-  }
-
-  function buildCase(data, lang) {
-    var src = readSource();
-    return {
-      tool: 'cf-debug-kit',
-      version: 1,
-      created: new Date().toISOString(),
-      problem: problemCode(),
-      submission: submissionId(),
-      test: data.test,
-      verdict: data.verdict || '',
-      language: lang.key || '',
-      language_label: lang.label || '',
-      source: src || '',
-      input: data.input || '',
-      input_truncated: !!truncation(data.input).cut,
-      answer: data.answer || '',
-      answer_truncated: !!truncation(data.answer).cut
-    };
-  }
-
-  function minimizerRow(data, lang) {
-    var wrap = el('div', 'cfdk-minimizer');
-    var btn = el('button', 'cfdk-btn', 'Send to the minimizer');
-    var src = readSource();
-    var hint = el('span', 'cfdk-hint',
-      'Saves your code and this test as cfmin-case.json for the minimizer on your PC.');
-    if (!src) {
-      btn.disabled = true;
-      hint.textContent = 'Your source is not on this page, so there is nothing to send.';
-    }
-    if (truncation(data.input).cut) {
-      hint.textContent = 'This input is cut off, so the minimizer will ask for the full one.';
-    }
-    btn.addEventListener('click', function () {
-      download('cfmin-case.json', JSON.stringify(buildCase(data, lang), null, 2));
-    });
-    wrap.appendChild(btn);
-    wrap.appendChild(hint);
-    return wrap;
   }
 
   function readBox(box) {
@@ -358,20 +280,12 @@
     var wrap = el('div', 'cfdk-file');
     var head = el('div', 'cfdk-filehead');
     head.appendChild(el('span', 'cfdk-filename', name));
-    var info = truncation(text);
-    if (info.cut) {
-      var badge = el('span', 'cfdk-badge', 'cut off');
-      badge.title = 'Codeforces sends only about 400 characters of a long test.';
-      head.appendChild(badge);
-    }
     var actions = el('span', 'cfdk-fileactions');
     var copyBtn = el('button', 'cfdk-btn cfdk-btn-ghost', 'Copy');
     copyBtn.addEventListener('click', function () { copyText(text, copyBtn); });
     actions.appendChild(copyBtn);
     var dlBtn = el('button', 'cfdk-btn cfdk-btn-ghost', 'Download ' + ext);
-    dlBtn.addEventListener('click', function () {
-      download(baseName + (info.cut ? '.PARTIAL' : '') + ext, text);
-    });
+    dlBtn.addEventListener('click', function () { download(baseName + ext, text); });
     actions.appendChild(dlBtn);
     head.appendChild(actions);
     wrap.appendChild(head);
@@ -381,7 +295,7 @@
     return wrap;
   }
 
-  function render(panelBody, data, lang) {
+  function render(panelBody, data) {
     panelBody.textContent = '';
 
     var meta = el('div', 'cfdk-meta');
@@ -390,6 +304,18 @@
     if (data.time) meta.appendChild(el('span', 'cfdk-hint', data.time + ' ms'));
     if (data.memory) meta.appendChild(el('span', 'cfdk-hint', data.memory + ' KB'));
     panelBody.appendChild(meta);
+
+    /* Codeforces sends about 400 characters of a test and does not mark the
+       cut. On a test that arrived complete the panel works; on a cut one there
+       is nothing honest to show, so it says so and stops. */
+    var cut = [data.input, data.answer, data.output].some(function (t) {
+      return t != null && truncation(t).cut;
+    });
+    if (cut) {
+      panelBody.appendChild(el('div', 'cfdk-verdictline',
+        'Codeforces sent only part of this test, so CF Debug Kit cannot work on it.'));
+      return;
+    }
 
     var mine = data.output == null ? null : tokenize(data.output);
     var jury = data.answer == null ? null : tokenize(data.answer);
@@ -429,10 +355,6 @@
       panelBody.appendChild(cc);
     }
 
-    panelBody.appendChild(minimizerRow(data, lang));
-    /* Test hook: lets the fixture and the repo's checks build the same export. */
-    window.__cfdkBuildCase = function () { return buildCase(data, lang); };
-
     var base = 'cf-' + problemCode() + '-test' + data.test;
     if (data.input != null) panelBody.appendChild(fileBlock('Input', data.input, base + '-input', '.in'));
     if (data.answer != null) panelBody.appendChild(fileBlock('The right answer', data.answer, base + '-answer', '.out'));
@@ -445,7 +367,7 @@
       'Reads this page only. Stores nothing, sends nothing, never submits.'));
   }
 
-  function mount(verdict, lang) {
+  function mount(verdict) {
     var panel = el('section', 'cfdk-panel');
     var head = el('div', 'cfdk-head');
     head.appendChild(el('span', 'cfdk-title', 'CF Debug Kit'));
@@ -477,7 +399,7 @@
       var data = failing.length ? failing[failing.length - 1] : parsed[parsed.length - 1];
       if (!data) throw new Error('Codeforces returned no test boxes.');
       if (loadRow.parentNode) loadRow.remove();
-      render(out, data, lang);
+      render(out, data);
     }
 
     loadBtn.addEventListener('click', function () {
@@ -511,7 +433,7 @@
     }
     var verdict = readVerdict();
     if (!verdict.rejected) return;
-    var panel = mount(verdict, readLanguage());
+    var panel = mount(verdict);
     if (document.documentElement.getAttribute('data-cfdk-autoload') === '1' || location.hash === '#cfdk') {
       var btn = $('.cfdk-loadrow .cfdk-btn', panel);
       if (btn) setTimeout(function () { btn.click(); }, 300);

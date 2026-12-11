@@ -32,16 +32,15 @@ CF Debug Kit adds a panel to a failing Codeforces submission, and a one-click wa
 On a submission that did not pass, the panel shows the test that failed:
 
 - the test input and the jury answer, each with a copy button and a download as .in / .out
-- a small "debug" link on each of your submissions in a submissions list, so the full submission page (and this panel) opens in one click instead of Codeforces' source popup
 - one line saying where it went wrong, for example "Wrong at token 1 of 128: NO instead of YES"
 - the jury answer and your output side by side, token by token, with the first difference highlighted and twelve tokens of context on each side
 - the checker comment Codeforces sends, when there is one
-- a block marked "cut off", with its download named .PARTIAL, when Codeforces has sent only part of a long test
-- a button that downloads the failing test, your submitted code and the jury answer as one file for the companion local tool that shrinks the test to its smallest failing input
+- a small "debug" link on each of your submissions in a submissions list, so the full submission page (and this panel) opens in one click instead of Codeforces' source popup
+- one line, and nothing else, when Codeforces sent only part of the test: the panel cannot work on that test
 
 Nothing is stored, nothing is sent anywhere, and the extension never submits code. Every submit stays yours.
 
-Known limitation, stated in the extension and in the README: the panel is built for small tests. Codeforces does not send the whole test to the browser, only roughly the first 400 characters, and it does not mark the cut. When the text looks cut the block says so and its download is named .PARTIAL.
+Known limitation, stated in the extension and in the README: the panel is built for tests that arrive complete. Codeforces does not send the whole test to the browser, only roughly the first 400 characters, and it does not mark the cut. When a block looks cut, the panel says in one line that it cannot work on that test and shows nothing else.
 
 ## Assets
 - Store logo 300x300: store/edge/assets/store-logo-300x300.png

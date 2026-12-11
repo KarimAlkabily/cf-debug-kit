@@ -26,4 +26,4 @@ If the submission you open has no test details available, the panel says so inst
 One host permission, submission pages only, justified in store/edge/privacy-answers.md. No API permissions are requested.
 
 ## About the visible truncation warning
-Codeforces itself truncates the test data it sends to the browser at roughly 400 characters without marking it. The panel detects the cut and labels those blocks "possibly cut off" and names downloads .PARTIAL. This is a feature of the extension, not an error, and the wording is deliberate so a user cannot mistake a partial file for a complete test.
+Codeforces itself truncates the test data it sends to the browser at roughly 400 characters without marking it. The panel detects the cut, prints one line saying it cannot work on that test, and shows nothing else. This is deliberate: a partial test is not the test that failed, and a partial diff would send the user debugging the wrong thing.

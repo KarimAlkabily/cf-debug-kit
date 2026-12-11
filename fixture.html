@@ -15,9 +15,11 @@
   rendered test boxes (div.roundbox.borderTopRound with pre.input / pre.output /
   pre.answer / pre.checkerComment).
 
-  The test data is synthetic but shaped like the real thing: test 1 is a small
-  complete test, test 2 is a 10000-query test that Codeforces cut off around
-  400 characters with no ellipsis.
+  The test data is synthetic but shaped like the real thing. By default test 2
+  is a small complete test, so the panel draws the whole readout. Add ?cut=1 and
+  test 2 becomes a 10000-query test that Codeforces cut off around 400
+  characters with no ellipsis, which is the case where the panel says it cannot
+  work on that test.
 -->
 <link rel="stylesheet" href="style.css">
 <style>
@@ -172,9 +174,9 @@ function addTestBox(container, test, timeConsumed, memoryConsumed, verdict, acce
     'timeConsumed#2': 31,
     'memoryConsumed#2': 8192,
     'verdict#2': 'WRONG_ANSWER',
-    'input#2': input2,
-    'output#2': out2,
-    'answer#2': ans2,
+    'input#2': /[?&]cut=1/.test(location.search) ? input2 : '3\n12 2\n6 7\n99 79\n',
+    'output#2': /[?&]cut=1/.test(location.search) ? out2 : 'YES\nYES\nNO\n',
+    'answer#2': /[?&]cut=1/.test(location.search) ? ans2 : 'YES\nNO\nNO\n',
     'checkerStdoutAndStderr#2': 'wrong answer expected YES, found NO [1st token]\n'
   };
 
