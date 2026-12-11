@@ -50,6 +50,8 @@ If the verdict is a compilation error or a verdict Codeforces sends no data for,
 
 ## Privacy
 
+Full statement: [PRIVACY.md](PRIVACY.md).
+
 - No analytics, no telemetry, no external requests. The extension only reads the Codeforces page you are already on.
 - No `chrome.storage`, no cookies, no accounts. Nothing is kept between page loads.
 - No submissions. The extension never posts to `/submit` and has no code that could.
@@ -65,11 +67,11 @@ Verified two ways, both on 2026-12-10:
 
 A second real page was replayed the same way: `https://codeforces.com/problemset/submission/559/401560315`, a runtime error on test 3. The panel picked test 3, read `RUNTIME_ERROR`, 281 ms, 259052 KB and the checker comment ("Exit code is -1073741571"), and reported that the participant output had 0 tokens against a 1-token answer instead of pretending to diff nothing.
 
-The C++17 and Python 3 echo snippets were compiled and run against a test input and their output was byte-identical to the input. The Java snippet was not compiled (no JDK here), so treat it as unverified.
+All three echo snippets were compiled and run against a test input (g++, python3, javac 17) and their output was byte-identical to the input. Paging was checked too: with "start at character" set to 400, all three print exactly the next 400 characters, so a long input can be walked through in chunks.
 
 Not verified, and it matters:
 
-- gym and group-contest URL shapes (`/gym/…/submission/…`, `/group/…/contest/…/submission/…`) — the content script matches any `/submission/<id>` path, but only the problemset and contest shapes were exercised. A gym submission page I tried redirected to the gym's status page, so I could not test it;
+- gym and group-contest pages. The content script matches any `/submission/<id>` path and also runs on any page that carries both a verdict and a test-details block, but I could not open a live gym submission to prove it: Codeforces redirected the two gym submissions I tried to the gym's status page (they were not mine), and group contests need group membership;
 - loading test details on a page whose link takes longer than the 12-second timeout (one contest page needed about 6 seconds);
 - whether the panel placement is right on every verdict page;
 - the truncation signals on a page cut in a way other than the one measured;
@@ -77,6 +79,10 @@ Not verified, and it matters:
 - very large numbers of tests (the panel takes the last failing box).
 
 If Codeforces changes its markup, the panel either does not appear or says it could not load the test. It does not guess.
+
+## Chrome Web Store package
+
+`dist/cf-debug-kit-1.0.0.zip` is the upload package (manifest, content script, styles and icons only; the fixture is a development file and is not included). `store/listing.md` holds the listing copy, `store/permissions.md` the permission justifications, and `store/screenshots/` three 1280x800 screenshots.
 
 ## Development
 

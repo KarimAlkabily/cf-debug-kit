@@ -10,7 +10,11 @@
   var SUB_RE = /\/submission\/(\d+)/;
   /* A local fixture can opt in with <meta name="cfdk-fixture" content="<submission id>">. */
   var fixtureMeta = document.querySelector('meta[name="cfdk-fixture"]');
-  if (!SUB_RE.test(location.pathname) && !fixtureMeta) return;
+  /* Fall back to page content, so a submission page whose URL shape we did not
+     anticipate (gym, group contest, mirror) still gets the panel. */
+  var looksLikeSubmission = !!document.querySelector('.tests-placeholder') &&
+    !!document.querySelector('.verdict-rejected, .verdict-accepted');
+  if (!SUB_RE.test(location.pathname) && !looksLikeSubmission && !fixtureMeta) return;
 
   /* ------------------------------------------------------------- helpers */
 

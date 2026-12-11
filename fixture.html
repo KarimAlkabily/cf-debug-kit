@@ -195,6 +195,25 @@ function addTestBox(container, test, timeConsumed, memoryConsumed, verdict, acce
 if (/[?&]auto=1/.test(location.search)) {
   document.documentElement.setAttribute('data-cfdk-autoload', '1');
 }
+
+/* Store-screenshot helper: ?shot=1|2|3 scrolls the rendered panel into frame. */
+(function () {
+  var m = location.search.match(/[?&]shot=(\d+)/);
+  if (!m) return;
+  var which = parseInt(m[1], 10);
+  var tries = 0;
+  var timer = setInterval(function () {
+    var panel = document.querySelector('.cfdk-panel');
+    if (!panel) return;
+    if (!panel.querySelector('.cfdk-file')) { if (++tries > 80) clearInterval(timer); return; }
+    clearInterval(timer);
+    var target = panel;
+    if (which === 2) target = panel.querySelector('.cfdk-file') || panel;
+    if (which === 3) target = panel.querySelectorAll('.cfdk-section')[1] || panel;
+    var y = target.getBoundingClientRect().top + window.scrollY - 20;
+    window.scrollTo(0, Math.max(0, y));
+  }, 150);
+})();
 </script>
 <script src="content.js"></script>
 </body>
