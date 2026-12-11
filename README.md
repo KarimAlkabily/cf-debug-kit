@@ -53,7 +53,7 @@ Codeforces does not send the full test to the browser. It sends roughly the firs
 
 Measured on a real submission on 2026-12-10 (`/problemset/submission/2241/401560332`, wrong answer on test 2): the input declared `10000` queries and the page sent 428 characters ending mid-line at `1 8`; the participant's output stopped at 390 characters; a complete test on the same page ended with a newline and was 17 characters long.
 
-This version of the panel is for the small tests, where all of that arrives complete. When the text looks cut it says `cut off` and names the download `.PARTIAL`, so a partial file cannot be mistaken for the full test. Getting the rest of a long test is not part of this version; [minimizer/README.md](minimizer/README.md) has a short program that prints stdin if you ever need it.
+This version of the panel is for the small tests, where all of that arrives complete. When the text looks cut it says `cut off` and names the download `.PARTIAL`, so a partial file cannot be mistaken for the full test. Recovering the rest of a long test is not part of this version.
 
 If the verdict is a compilation error or a verdict Codeforces sends no data for, the panel says there is nothing to compare.
 
