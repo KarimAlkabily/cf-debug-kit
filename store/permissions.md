@@ -2,11 +2,13 @@
 
 The extension requests one host permission and no API permissions.
 
-## Host permission: `https://codeforces.com/*submission/*` and `https://*.codeforces.com/*submission/*`
+## Host permission: `https://codeforces.com/*` pages of the site the extension works on
+
+The manifest matches submission pages (`*submission/*`), the submissions lists (`/submissions/*`, `/contest/*`, `/gym/*`, `/group/*`, `/problemset/status*`) and the mirrored `*.codeforces.com` submission pages.
 
 Why it is needed: the extension's only job is to display data Codeforces already puts on a submission page. It reads that page's DOM (the verdict block and the test detail boxes) to build the panel, and when the user presses "Load the failing test" it clicks the page's own "Click to see test details" link so the user does not have to. That link triggers the same request Codeforces makes when a user clicks it themselves.
 
-Why it is narrow: the match pattern only covers submission pages (`*submission/*`). The extension does nothing on the rest of Codeforces, and the content script returns immediately if the page has no submission table.
+Why it is narrow: every match is on codeforces.com, and the content script acts on two page shapes only. On a submission page it draws the panel; on a submissions list it adds one small `debug` link to each of the user's own rows, and one in the source popup, so the full submission page can be opened in one click. On any other page of the site the script finds neither shape and does nothing.
 
 ## API permissions
 

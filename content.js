@@ -1,5 +1,5 @@
 /* CF Debug Kit — content script.
- * Runs on Codeforces submission pages only.
+ * On a submission page: the panel. On a submissions list: a debug link per row.
  * No chrome.* APIs, no storage, no network requests of its own, never submits.
  */
 (function () {
@@ -14,7 +14,7 @@
      anticipate (gym, group contest, mirror) still gets the panel. */
   var looksLikeSubmission = !!document.querySelector('.tests-placeholder') &&
     !!document.querySelector('.verdict-rejected, .verdict-accepted');
-  if (!SUB_RE.test(location.pathname) && !looksLikeSubmission && !fixtureMeta) return;
+  var isSubmissionPage = SUB_RE.test(location.pathname) || looksLikeSubmission || !!fixtureMeta;
 
   /* ------------------------------------------------------------- helpers */
 
@@ -215,6 +215,77 @@
       }
     }
     return { cut: reasons.length > 0, reasons: reasons };
+  }
+
+  /* --------------------------------------------------- submissions list */
+  /* Codeforces turns the submission id in a list into a source popup: the
+     anchor has href="#", so the full submission page is never opened. This
+     adds one link per row of the user's own submissions that goes straight
+     there, and the same link inside the popup. */
+
+  function currentHandle() {
+    var link = document.querySelector('.lang-chooser a[href^="/profile/"]');
+    var href = link ? link.getAttribute('href') : '';
+    var m = href.match(/^\/profile\/([^\/?#]+)/);
+    return m ? m[1] : null;
+  }
+
+  function submissionUrl(row, id) {
+    var a = row.querySelector('a[href*="/problem/"]');
+    var href = a ? a.getAttribute('href') : '';
+    if (!href || !id) return null;
+    var base = href.replace(/\/problem\/.*$/, '');
+    if (!/^\/(contest\/\d+|gym\/\d+|group\/[^\/]+\/contest\/\d+)$/.test(base)) return null;
+    return base + '/submission/' + id;
+  }
+
+  function debugLink(url) {
+    var a = el('a', 'cfdk-rowlink', 'debug');
+    a.href = url + '#cfdk';
+    a.title = 'Open the full submission page with CF Debug Kit';
+    /* Codeforces opens its popup from a click handler higher up; keep it out. */
+    a.addEventListener('click', function (ev) { ev.stopPropagation(); }, true);
+    return a;
+  }
+
+  function addListLinks() {
+    var links = $$('table.status-frame-datatable a.view-source[submissionid]');
+    if (!links.length) return;
+    var me = currentHandle();
+    links.forEach(function (link) {
+      var row = link.closest ? link.closest('tr') : null;
+      if (!row || row.querySelector('.cfdk-rowlink')) return;
+      if (me) {
+        var author = row.querySelector('td a[href^="/profile/"]');
+        var handle = author ? (author.getAttribute('href') || '').replace('/profile/', '') : '';
+        if (handle !== me) return;
+      }
+      var url = submissionUrl(row, link.getAttribute('submissionid'));
+      if (!url) return;
+      link.parentNode.insertBefore(debugLink(url), link.nextSibling);
+    });
+  }
+
+  /* The popup opens on the same click, so wait for its header and add the
+     link there too. Nothing else in the popup is touched. */
+  function watchSourcePopup() {
+    document.addEventListener('click', function (ev) {
+      var t = ev.target;
+      if (!t || !t.closest || !t.closest('a.view-source')) return;
+      var tries = 0;
+      var timer = setInterval(function () {
+        var header = document.querySelector('#facebox .source-popup-header');
+        var direct = header && header.querySelector('a[title="Direct Link"]');
+        if (direct) {
+          clearInterval(timer);
+          if (header.querySelector('.cfdk-rowlink')) return;
+          header.appendChild(document.createTextNode(' '));
+          header.appendChild(debugLink(direct.getAttribute('href')));
+        } else if (++tries > 20) {
+          clearInterval(timer);
+        }
+      }, 100);
+    }, true);
   }
 
   /* ---------------------------------------------------------------- diff */
@@ -433,10 +504,15 @@
   }
 
   function init() {
+    if (!isSubmissionPage) {
+      addListLinks();
+      watchSourcePopup();
+      return;
+    }
     var verdict = readVerdict();
     if (!verdict.rejected) return;
     var panel = mount(verdict, readLanguage());
-    if (document.documentElement.getAttribute('data-cfdk-autoload') === '1') {
+    if (document.documentElement.getAttribute('data-cfdk-autoload') === '1' || location.hash === '#cfdk') {
       var btn = $('.cfdk-loadrow .cfdk-btn', panel);
       if (btn) setTimeout(function () { btn.click(); }, 300);
     }

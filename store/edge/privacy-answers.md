@@ -11,9 +11,9 @@ https://github.com/KarimAlkabily/cf-debug-kit/blob/main/PRIVACY.md
 The same statement is in the repository as PRIVACY.md and is linked from the README.
 
 ## Permissions justification
-Host permission `https://codeforces.com/*submission/*` and `https://*.codeforces.com/*submission/*`:
+Host permission on codeforces.com submission pages and submissions lists (manifest: `*submission/*`, `/submissions/*`, `/contest/*`, `/gym/*`, `/group/*`, `/problemset/status*`, plus the `*.codeforces.com` submission pages):
 
-The extension's entire function is to display data Codeforces already puts on a submission page. It reads that page's DOM (the verdict and the test detail boxes) to build the panel, and when the user presses "Load the failing test" it clicks the page's own "Click to see test details" link, which triggers the same request Codeforces makes when the user clicks it. The match pattern covers submission pages only; the extension does nothing anywhere else on the site and returns immediately if the page has no submission table.
+The extension's entire function is to display data Codeforces already puts on a submission page. It reads that page's DOM (the verdict and the test detail boxes) to build the panel, and when the user presses "Load the failing test" it clicks the page's own "Click to see test details" link, which triggers the same request Codeforces makes when the user clicks it. The script acts on two page shapes only: a submission page (draws the panel) and a submissions list (adds one small "debug" link to the user's own rows and to the source popup, so the full submission page opens in one click). On any other page it finds neither and does nothing.
 
 API permissions: none requested. No storage, tabs, scripting, activeTab, downloads or clipboardWrite. The .in/.out downloads use a blob URL and a synthetic link click, and the copy buttons use navigator.clipboard with a document.execCommand fallback.
 

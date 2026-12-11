@@ -2,7 +2,7 @@
 
 CF Debug Kit stores nothing, sends nothing, and never submits code.
 
-- **What it reads.** The Codeforces submission page you have open: the verdict, and the test details Codeforces shows on that page. Nothing else on Codeforces, and no other website.
+- **What it reads.** The Codeforces page you have open: on a submission page, the verdict and the test details Codeforces shows there; on a submissions list, the table so it can put a link on your own rows. Nothing else on Codeforces, and no other website.
 - **What it stores.** Nothing. No `chrome.storage`, no cookies, no localStorage, no accounts. The panel lives in the page's memory and disappears when you leave the page.
 - **What it sends.** Nothing. The extension makes no network requests of its own and contacts no server. The only request that happens is the one Codeforces itself makes when its "Click to see test details" link is clicked, which the panel's button performs for you.
 - **Submissions.** The extension never submits code and has no code path that could. Every submit is yours.

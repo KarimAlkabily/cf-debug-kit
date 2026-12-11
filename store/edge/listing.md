@@ -24,14 +24,15 @@ Developer tools
 English (United States)
 
 ## Single purpose statement
-Read the Codeforces submission page the user is on and display the failing test's input, the jury answer and the user's own output with a token diff, so the user can debug the failure without guessing.
+Read the Codeforces pages the user is on: on a submission page, show the failing test's input, the jury answer and the user's own output with a token diff; on a submissions list, add one link to each of the user's own rows that opens that submission's full page. The purpose is to help the user debug a failure without guessing.
 
 ## Detailed description
-CF Debug Kit adds a panel to a failing Codeforces submission.
+CF Debug Kit adds a panel to a failing Codeforces submission, and a one-click way into it from your submissions list.
 
 On a submission that did not pass, the panel shows the test that failed:
 
 - the test input and the jury answer, each with a copy button and a download as .in / .out
+- a small "debug" link on each of your submissions in a submissions list, so the full submission page (and this panel) opens in one click instead of Codeforces' source popup
 - one line saying where it went wrong, for example "Wrong at token 1 of 128: NO instead of YES"
 - the jury answer and your output side by side, token by token, with the first difference highlighted and twelve tokens of context on each side
 - the checker comment Codeforces sends, when there is one

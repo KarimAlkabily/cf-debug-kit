@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "CF Debug Kit",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "See the failing test of a Codeforces submission: input, jury answer, token diff, and .in/.out download. Nothing is stored.",
   "icons": {
     "16": "icon16.png",
@@ -12,7 +12,12 @@
     {
       "matches": [
         "https://codeforces.com/*submission/*",
-        "https://*.codeforces.com/*submission/*"
+        "https://*.codeforces.com/*submission/*",
+        "https://codeforces.com/submissions/*",
+        "https://codeforces.com/contest/*",
+        "https://codeforces.com/gym/*",
+        "https://codeforces.com/group/*",
+        "https://codeforces.com/problemset/status*"
       ],
       "js": [
         "content.js"

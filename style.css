@@ -202,3 +202,21 @@
 .cfdk-diff {
   margin-bottom: 12px;
 }
+
+/* The per-row link on a submissions list. Kept small so the table looks
+   like Codeforces' own, only one word wider. */
+.cfdk-rowlink {
+  margin-left: 5px;
+  padding: 0 4px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: #1a5fb4;
+  border: 1px solid #c7d4e3;
+  border-radius: 3px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.cfdk-rowlink:hover {
+  background: #eef4fb;
+  text-decoration: none;
+}

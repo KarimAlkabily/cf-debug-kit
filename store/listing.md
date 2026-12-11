@@ -13,10 +13,10 @@ Developer Tools
 English
 
 ## Single purpose
-Read the Codeforces submission page the user is on and display the failing test's input, the jury answer and the user's own output with a token diff, so the user can debug the failure without guessing.
+Read the Codeforces pages the user is on: on a submission page, show the failing test's input, the jury answer and the user's own output with a token diff; on a submissions list, add one link to each of the user's own rows that opens that submission's full page. The purpose is to help the user debug a failure without guessing.
 
 ## Detailed description
-CF Debug Kit adds a panel to a failing Codeforces submission.
+CF Debug Kit adds a panel to a failing Codeforces submission, and a one-click way into it from your submissions list.
 
 On a submission that did not pass, the panel shows the test that failed:
 
