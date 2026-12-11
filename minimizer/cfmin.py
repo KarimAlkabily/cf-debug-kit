@@ -133,6 +133,7 @@ class Oracle:
         self.crash_ok = crash_ok
         self.runs = 0
         self.kept = 0
+        self.ref_empty = False
 
     def fails(self, input_text):
         self.runs += 1
@@ -151,6 +152,11 @@ class Oracle:
             ref_code, ref_out, ref_slow = self.ref.runner.run(input_text)
             if ref_slow or ref_code not in (0, None):
                 return False          # the reference cannot judge this input
+            if not ref_out.strip():
+                # The reference read the input and printed nothing, so it bailed
+                # out (usually a candidate with a number missing). Nothing to compare.
+                self.ref_empty = True
+                return False
             if mine_slow or mine_code not in (0, None):
                 verdict = self.crash_ok   # a crash only counts if the original crashed too
             else:
@@ -412,6 +418,8 @@ def main(argv=None):
         if found_seed is None:
             log("")
             log("No difference in %d generated tests (%.1fs)." % (tried, time.time() - t0))
+            if oracle.ref_empty:
+                log("(on some of them the reference printed nothing, so it could not judge them)")
             log("The generator may never produce the shape that breaks your code. Make it smaller and more varied.")
             shutil.rmtree(work, ignore_errors=True)
             return 3
@@ -461,6 +469,8 @@ def main(argv=None):
     t0 = time.time()
     if not oracle.fails(input_text):
         log("\nThe original input does NOT fail under this oracle, so there is nothing to shrink.")
+        if oracle.ref_empty:
+            log("  (the reference printed nothing on it, so it cannot judge this input)")
         log("If the program fails on Codeforces but not here, check the reference or the checker.")
         shutil.rmtree(work, ignore_errors=True)
         return 2
