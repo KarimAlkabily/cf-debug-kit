@@ -80,9 +80,14 @@ Not verified, and it matters:
 
 If Codeforces changes its markup, the panel either does not appear or says it could not load the test. It does not guess.
 
-## Chrome Web Store package
+## Store packages
 
-`dist/cf-debug-kit-1.0.0.zip` is the upload package (manifest, content script, styles and icons only; the fixture is a development file and is not included). `store/listing.md` holds the listing copy, `store/permissions.md` the permission justifications, and `store/screenshots/` three 1280x800 screenshots.
+`dist/cf-debug-kit-1.0.0.zip` is the upload package (manifest, content script, styles and icons only; the fixture is a development file and is not included). `dist/cf-debug-kit-1.0.0-edge.zip` is the same package byte for byte, named for the Edge submission.
+
+- Chrome Web Store: `store/listing.md` (listing copy), `store/permissions.md` (permission justifications), `store/screenshots/` (three 1280x800 screenshots).
+- Microsoft Edge Add-ons: `store/edge/listing.md` (Partner Center fields and search terms), `store/edge/privacy-answers.md` (privacy and permission answers), `store/edge/certification-notes.md` (notes for the reviewer), `store/edge/steps.md` (publishing steps), `store/edge/assets/` (300x300 store logo and 440x280 promotional tile).
+
+Edge uses the same Manifest V3 package with no changes. Verified on Microsoft Edge 159: the extension loads, its content script injects, and the panel renders with the token diff. The package also packs without error under Edge's own packer.
 
 ## Development
 
