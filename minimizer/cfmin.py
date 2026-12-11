@@ -281,6 +281,8 @@ def main(argv=None):
             input_text = fh.read()
     if not input_text:
         raise SystemExit("cfmin: no input. Pass --input or use a case file that carries one.")
+    # Windows editors save CRLF; the input is rebuilt with \n, so normalize once.
+    input_text = input_text.replace("\r\n", "\n").replace("\r", "\n")
     if case.get("input_truncated") and not args.input:
         raise SystemExit(
             "cfmin: the exported input is cut short. Codeforces showed only about 400 characters.\n"

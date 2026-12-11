@@ -111,13 +111,13 @@ python cfmin.py --code sol.cpp --input in.txt --lang cpp --ref correct.cpp
 
 Checked on 2026-12-11 on Linux with g++ 11.4, Python 3.10 and JDK 17:
 
-- `tests/run_tests.py` runs six checks and all six pass: a C++ wrong answer with `--ref` shrinks from 12 numbers to `1 -10` in 5 runs (`min.yours` = `0`, `min.expected` = `-10`), the same case in Python shrinks the same way, the `--checker` oracle gives the same result, a wrong answer without a judge is refused, a truncated case is refused, and a runtime-error case shrinks to `6 2 6 5 3 5 8` in 15 runs with the program still crashing on it.
+- `tests/run_tests.py` runs seven checks and all seven pass: a C++ wrong answer with `--ref` shrinks from 12 numbers to `1 -10` in 5 runs (`min.yours` = `0`, `min.expected` = `-10`), the same case in Python shrinks the same way, a case saved with Windows line endings shrinks the same way, the `--checker` oracle gives the same result, a wrong answer without a judge is refused, a truncated case is refused, and a runtime-error case shrinks to `6 2 6 5 3 5 8` in 15 runs with the program still crashing on it.
 - A Java solution whose public class is not `Main` compiles and shrinks correctly.
 - The full path from the extension: a captured real submission page (wrong answer on test 2, input cut at 428 characters) exported through the panel's button, then refused by the tool for being cut short, with the message pointing at the echo snippet. A fixture page with a complete test exported the same way and shrank from 4 lines to `1 / 6 7`, with `YES` against an expected `NO`.
 - The extension's export was checked in a real Chromium browser (Microsoft Edge 159): the button renders in the panel, and the file it saves is `cfmin-case.json` with the source, test, verdict, language and truncation flags. The source it extracts from the page compiles with g++ (`#include <bits/stdc++.h>` comes back intact, not `&lt;`).
 
 Not verified:
 
-- Windows. The tool uses only the standard library and `subprocess`, and its file paths are built with `os.path.join`, but every run above was on Linux. If something breaks on Windows it will be the compiler lookup (`g++` not on PATH) or a path with spaces.
+- Windows. The tool uses only the standard library and `subprocess`, its paths are built with `os.path.join`, and CRLF input is normalized, but every run above was on Linux. If something breaks on Windows it will be the compiler lookup (`g++` not on PATH) or a path with spaces.
 - A live time-limit or memory-limit case. Crash mode was tested on a segmentation fault only.
 - Problems where the reference solution and the buggy one read the input differently (for example, one reads until EOF and the other trusts a count). The count rewriting can then produce an input one of them misreads. It still counts only inputs where the answers differ, but the report may not be the failure you saw.

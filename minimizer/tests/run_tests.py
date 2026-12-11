@@ -101,6 +101,15 @@ def main():
     results.append(check("Python wrong answer, --ref oracle", [case("case_max_py.json"),
                                                                "--ref", case("solution_correct.cpp")],
                          0, want={"min.in": "1 -10\n"}))
+    # a case saved with Windows line endings must minimize the same way
+    tmpdir = tempfile.mkdtemp(prefix="cfmin-test-")
+    data = json.load(open(case("case_max.json")))
+    data["input"] = data["input"].replace("\n", "\r\n")
+    path = os.path.join(tmpdir, "crlf.json")
+    json.dump(data, open(path, "w"))
+    results.append(check("CRLF input is normalized", [path, "--ref", case("solution_correct.cpp")],
+                         0, want={"min.in": "1 -10\n"}))
+    shutil.rmtree(tmpdir, ignore_errors=True)
     results.append(check("custom --checker oracle", [case("case_max.json"), "--checker",
                                                      "%s %s" % (sys.executable, case("judge_max.py"))],
                          0, want={"min.in": "1 -10\n"}))

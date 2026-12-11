@@ -110,7 +110,7 @@ Edge uses the same Manifest V3 package with no changes. Verified on Microsoft Ed
 
 `fixture.html` renders the panel offline with synthetic test data, including a submitted-source block so the export button can be exercised: open it in a browser, or with `?auto=1` to load the test details automatically. It loads `content.js` and `style.css` directly, so there is no build step.
 
-The minimizer has its own checks: `python minimizer/tests/run_tests.py` (needs g++) runs six cases and prints one line each.
+The minimizer has its own checks: `python minimizer/tests/run_tests.py` (needs g++) runs seven cases and prints one line each.
 
 Files: `manifest.json`, `content.js` (all the logic), `style.css`, `fixture.html`, three icons. The minimizer lives in `minimizer/`: `cfmin.py`, `README.md`, and `tests/` with the cases and the checks.
 
