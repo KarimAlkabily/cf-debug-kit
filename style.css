@@ -100,17 +100,6 @@
   word-break: break-word;
 }
 
-.cfdk-section { margin-bottom: 14px; }
-
-.cfdk-h4 {
-  margin: 0 0 6px;
-  font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #5b6b7c;
-  font-weight: 700;
-}
-
 .cfdk-diffrow {
   display: flex;
   align-items: baseline;
@@ -195,36 +184,6 @@
   tab-size: 2;
 }
 
-.cfdk-code { background: #fbfcfe; max-height: 280px; }
-
-.cfdk-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  flex-wrap: wrap;
-}
-
-.cfdk-select, .cfdk-input {
-  font: inherit;
-  font-size: 13px;
-  padding: 4px 6px;
-  border: 1px solid #c8d1dc;
-  border-radius: 4px;
-  background: #fff;
-  color: #1b2733;
-}
-
-.cfdk-input { width: 90px; }
-
-.cfdk-warn {
-  margin: 8px 0 0;
-  padding-left: 18px;
-  font-size: 12.5px;
-  color: #5b6b7c;
-}
-.cfdk-warn li { margin-bottom: 3px; }
-
 .cfdk-minimizer {
   display: flex;
   align-items: center;
@@ -232,5 +191,14 @@
   flex-wrap: wrap;
   padding: 10px 0 2px;
   border-top: 1px dashed #dbe3ec;
+  margin-bottom: 12px;
+}
+
+.cfdk-verdictline {
+  font-size: 13px;
+  margin: 2px 0 10px;
+}
+
+.cfdk-diff {
   margin-bottom: 12px;
 }

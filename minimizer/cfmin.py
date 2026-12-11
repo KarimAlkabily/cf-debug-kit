@@ -286,8 +286,9 @@ def main(argv=None):
     if case.get("input_truncated") and not args.input:
         raise SystemExit(
             "cfmin: the exported input is cut short. Codeforces showed only about 400 characters.\n"
-            "       Get the full input first: the panel's echo snippet prints stdin, submit it once,\n"
-            "       save the output as a file, then run:  python cfmin.py CASE --input full.txt")
+            "       Get the full input first: submit a program that prints stdin (the C++ one is in\n"
+            "       minimizer/README.md), save its output as a file, then run:\n"
+            "         python cfmin.py CASE --input full.txt")
 
     verdict = (case.get("verdict") or "").upper()
     mode = args.mode

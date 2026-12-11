@@ -159,13 +159,13 @@
     var btn = el('button', 'cfdk-btn', 'Send to the minimizer');
     var src = readSource();
     var hint = el('span', 'cfdk-hint',
-      'Downloads cfmin-case.json with your code, this test and the answer, for the local tool.');
+      'Saves your code and this test as cfmin-case.json for the minimizer on your PC.');
     if (!src) {
       btn.disabled = true;
-      hint.textContent = 'The submitted source is not on this page, so there is nothing to send.';
+      hint.textContent = 'Your source is not on this page, so there is nothing to send.';
     }
     if (truncation(data.input).cut) {
-      hint.textContent = 'The input here is cut short, so the case is marked as truncated and the tool will ask for the full input.';
+      hint.textContent = 'This input is cut off, so the minimizer will ask for the full one.';
     }
     btn.addEventListener('click', function () {
       download('cfmin-case.json', JSON.stringify(buildCase(data, lang), null, 2));
@@ -246,44 +246,6 @@
     return row;
   }
 
-  /* ------------------------------------------------------------ echo code */
-
-  var ECHO = {
-    cpp: function (start, chunk) {
-      return '#include <bits/stdc++.h>\n' +
-        'using namespace std;\n' +
-        'int main() {\n' +
-        '    ios::sync_with_stdio(false);\n' +
-        '    cin.tie(nullptr);\n' +
-        '    string s((istreambuf_iterator<char>(cin)), istreambuf_iterator<char>());\n' +
-        '    const size_t START = ' + start + ', CHUNK = ' + chunk + ';\n' +
-        '    if (START < s.size()) cout.write(s.data() + START, min(CHUNK, s.size() - START));\n' +
-        '    cout.flush();\n' +
-        '    return 0;\n' +
-        '}\n';
-    },
-    python: function (start, chunk) {
-      return 'import sys\n' +
-        's = sys.stdin.buffer.read().decode("utf-8", "replace")\n' +
-        'START, CHUNK = ' + start + ', ' + chunk + '\n' +
-        'sys.stdout.write(s[START:START + CHUNK])\n';
-    },
-    java: function (start, chunk) {
-      return 'import java.io.*;\n' +
-        'public class Main {\n' +
-        '    public static void main(String[] a) throws Exception {\n' +
-        '        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n' +
-        '        StringBuilder sb = new StringBuilder();\n' +
-        '        String l;\n' +
-        '        while ((l = br.readLine()) != null) sb.append(l).append("\\n");\n' +
-        '        String s = sb.toString();\n' +
-        '        int START = ' + start + ', CHUNK = ' + chunk + ';\n' +
-        '        if (START < s.length()) System.out.print(s.substring(START, Math.min(s.length(), START + CHUNK)));\n' +
-        '    }\n' +
-        '}\n';
-    }
-  };
-
   /* ------------------------------------------------------------------- ui */
 
   function copyText(text, btn) {
@@ -327,8 +289,8 @@
     head.appendChild(el('span', 'cfdk-filename', name));
     var info = truncation(text);
     if (info.cut) {
-      var badge = el('span', 'cfdk-badge', 'possibly cut off');
-      badge.title = info.reasons.join('; ');
+      var badge = el('span', 'cfdk-badge', 'cut off');
+      badge.title = 'Codeforces sends only about 400 characters of a long test.';
       head.appendChild(badge);
     }
     var actions = el('span', 'cfdk-fileactions');
@@ -342,63 +304,10 @@
     actions.appendChild(dlBtn);
     head.appendChild(actions);
     wrap.appendChild(head);
-    if (info.cut) {
-      wrap.appendChild(el('div', 'cfdk-note',
-        'Codeforces is showing only part of this test: ' + info.reasons.join('; ') +
-        '. The download is named .PARTIAL so it cannot be mistaken for the full file.'));
-    }
     var pre = el('pre', 'cfdk-pre');
     pre.textContent = text;
     wrap.appendChild(pre);
     return wrap;
-  }
-
-  function snippetSection(langKey) {
-    var box = el('div', 'cfdk-section');
-    box.appendChild(el('h4', 'cfdk-h4', 'Echo the input yourself'));
-
-    var controls = el('div', 'cfdk-controls');
-    var sel = el('select', 'cfdk-select');
-    [['cpp', 'C++17'], ['python', 'Python 3'], ['java', 'Java']].forEach(function (pair) {
-      var o = el('option', null, pair[1]);
-      o.value = pair[0];
-      if (pair[0] === (langKey || 'cpp')) o.selected = true;
-      sel.appendChild(o);
-    });
-    controls.appendChild(sel);
-
-    var start = el('input', 'cfdk-input');
-    start.type = 'number';
-    start.min = '0';
-    start.step = '400';
-    start.value = '0';
-    controls.appendChild(start);
-
-    var startLbl = el('span', 'cfdk-hint', 'start at character');
-    controls.appendChild(startLbl);
-    box.appendChild(controls);
-
-    var code = el('pre', 'cfdk-pre cfdk-code');
-    box.appendChild(code);
-
-    var copyBtn = el('button', 'cfdk-btn', 'Copy snippet');
-    box.appendChild(copyBtn);
-
-    function refresh() {
-      code.textContent = ECHO[sel.value](parseInt(start.value, 10) || 0, 400);
-    }
-    sel.addEventListener('change', refresh);
-    start.addEventListener('input', refresh);
-    copyBtn.addEventListener('click', function () { copyText(code.textContent, copyBtn); });
-    refresh();
-
-    var warn = el('ul', 'cfdk-warn');
-    ['You submit it yourself. This extension never submits anything.',
-     'Multi-test inputs: Codeforces shows the output of the first test this program fails, which may not be the test you wanted.',
-     'Codeforces cuts shown output at about 400 characters, so move "start at character" to 400, 800, ... to page through a long input.'
-    ].forEach(function (t) { warn.appendChild(el('li', null, t)); });
-    box.appendChild(warn);
-    return box;
   }
 
   function render(panelBody, data, lang) {
@@ -411,35 +320,42 @@
     if (data.memory) meta.appendChild(el('span', 'cfdk-hint', data.memory + ' KB'));
     panelBody.appendChild(meta);
 
-    if (data.checker) {
-      var cc = el('div', 'cfdk-checker');
-      cc.appendChild(el('strong', null, 'Checker comment: '));
-      cc.appendChild(document.createTextNode(data.checker.trim()));
-      panelBody.appendChild(cc);
+    var mine = data.output == null ? null : tokenize(data.output);
+    var jury = data.answer == null ? null : tokenize(data.answer);
+    var idx = (mine && jury) ? firstDiff(mine, jury) : -1;
+
+    if (mine && jury && idx >= 0 && mine.length === 0) {
+      var empty = el('div', 'cfdk-verdictline');
+      empty.appendChild(document.createTextNode('Your code printed nothing. The answer starts with '));
+      empty.appendChild(el('span', 'cfdk-mark-good', jury[0]));
+      empty.appendChild(document.createTextNode('.'));
+      panelBody.appendChild(empty);
+    } else if (mine && jury && idx >= 0 && jury.length === 0) {
+      panelBody.appendChild(el('div', 'cfdk-verdictline', 'The answer is empty, but your code printed something.'));
+    } else if (mine && jury && idx >= 0) {
+      var line = el('div', 'cfdk-verdictline');
+      line.appendChild(document.createTextNode('Wrong at token ' + (idx + 1) + ' of ' + jury.length + ': '));
+      line.appendChild(el('span', 'cfdk-mark-bad', mine[idx]));
+      line.appendChild(document.createTextNode(' instead of '));
+      line.appendChild(el('span', 'cfdk-mark-good', jury[idx]));
+      panelBody.appendChild(line);
+
+      var diff = el('div', 'cfdk-diff');
+      diff.appendChild(diffRow('answer', jury, idx, 'cfdk-mark-good'));
+      diff.appendChild(diffRow('yours', mine, idx, 'cfdk-mark-bad'));
+      panelBody.appendChild(diff);
+    } else if (mine && jury) {
+      panelBody.appendChild(el('div', 'cfdk-verdictline', 'The tokens match, so the difference is not in the text.'));
+    } else {
+      panelBody.appendChild(el('div', 'cfdk-verdictline',
+        'Codeforces sent no ' + (data.output == null ? 'output from your code' : 'answer') + ' for this verdict.'));
     }
 
-    var diff = el('div', 'cfdk-section');
-    diff.appendChild(el('h4', 'cfdk-h4', 'Your output vs the jury answer'));
-    if (data.output == null || data.answer == null) {
-      diff.appendChild(el('div', 'cfdk-hint',
-        'Codeforces shows no ' + (data.output == null ? 'participant output' : 'jury answer') +
-        ' for this verdict, so there is nothing to compare.'));
-      panelBody.appendChild(diff);
-    } else {
-    var mine = tokenize(data.output);
-    var jury = tokenize(data.answer);
-    var idx = firstDiff(mine, jury);
-    if (idx === -1) {
-      diff.appendChild(el('div', 'cfdk-hint',
-        'The tokens match. This verdict is not a token mismatch (it may be a checker rule, a runtime error or a limit).'));
-    } else {
-      diff.appendChild(el('div', 'cfdk-hint',
-        'First difference at token ' + (idx + 1) + '. Your output has ' + mine.length +
-        ' tokens, the answer has ' + jury.length + '. Codeforces compares token by token, ignoring whitespace.'));
-      diff.appendChild(diffRow('jury', jury, idx, 'cfdk-mark-good'));
-      diff.appendChild(diffRow('yours', mine, idx, 'cfdk-mark-bad'));
-    }
-    panelBody.appendChild(diff);
+    if (data.checker) {
+      var cc = el('div', 'cfdk-checker');
+      cc.appendChild(el('strong', null, 'Checker: '));
+      cc.appendChild(document.createTextNode(data.checker.trim()));
+      panelBody.appendChild(cc);
     }
 
     panelBody.appendChild(minimizerRow(data, lang));
@@ -448,15 +364,14 @@
 
     var base = 'cf-' + problemCode() + '-test' + data.test;
     if (data.input != null) panelBody.appendChild(fileBlock('Input', data.input, base + '-input', '.in'));
-    if (data.answer != null) panelBody.appendChild(fileBlock('Jury answer', data.answer, base + '-answer', '.out'));
-    if (data.output != null) panelBody.appendChild(fileBlock('Your output', data.output, base + '-yours', '.out'));
+    if (data.answer != null) panelBody.appendChild(fileBlock('The right answer', data.answer, base + '-answer', '.out'));
+    if (data.output != null) panelBody.appendChild(fileBlock('What your code printed', data.output, base + '-yours', '.out'));
     if (data.input == null && data.answer == null) {
-      panelBody.appendChild(el('div', 'cfdk-note', 'This verdict carries no test data (for example a compilation error).'));
+      panelBody.appendChild(el('div', 'cfdk-note', 'This verdict carries no test data, for example a compilation error.'));
     }
 
-    panelBody.appendChild(snippetSection(lang.key));
     panelBody.appendChild(el('div', 'cfdk-hint cfdk-footer',
-      'CF Debug Kit reads this page only. It stores nothing, sends nothing, and never submits code.'));
+      'Reads this page only. Stores nothing, sends nothing, never submits.'));
   }
 
   function mount(verdict, lang) {

@@ -51,13 +51,27 @@ Codeforces sends the browser only about the first 400 characters of a test. Shri
 cfmin: the exported input is cut short. Codeforces showed only about 400 characters.
 ```
 
-To get the full input, use the panel's **echo snippet**: a small program that prints stdin. Submit it once, copy the output, save it as `full.txt`, then:
+To get the full input, submit a program that prints stdin, then save its output as `full.txt`. This one works for C++:
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    string s((istreambuf_iterator<char>(cin)), istreambuf_iterator<char>());
+    const size_t START = 0, CHUNK = 400;
+    if (START < s.size()) cout.write(s.data() + START, min(CHUNK, s.size() - START));
+    cout.flush();
+    return 0;
+}
+```
+
+Codeforces cuts the output it shows at about 400 characters too, so it takes several submits: raise `START` to 400, 800, ... for the next window. Multi-test inputs make this unreliable, because Codeforces shows the output of the first test where the program fails, which may not be the one you were debugging. Then:
 
 ```
 python cfmin.py cfmin-case.json --ref correct.cpp --input full.txt
 ```
-
-The echo snippet prints 400 characters at a time, so a long input takes several submits with the "start at character" field. If the input has many test cases in it, Codeforces shows the output of the first case where the echo program fails, which may not be the case you were debugging; the panel warns about that.
 
 ## The three ways it decides "still fails"
 
@@ -113,7 +127,7 @@ Checked on 2026-12-11 on Linux with g++ 11.4, Python 3.10 and JDK 17:
 
 - `tests/run_tests.py` runs seven checks and all seven pass: a C++ wrong answer with `--ref` shrinks from 12 numbers to `1 -10` in 5 runs (`min.yours` = `0`, `min.expected` = `-10`), the same case in Python shrinks the same way, a case saved with Windows line endings shrinks the same way, the `--checker` oracle gives the same result, a wrong answer without a judge is refused, a truncated case is refused, and a runtime-error case shrinks to `6 2 6 5 3 5 8` in 15 runs with the program still crashing on it.
 - A Java solution whose public class is not `Main` compiles and shrinks correctly.
-- The full path from the extension: a captured real submission page (wrong answer on test 2, input cut at 428 characters) exported through the panel's button, then refused by the tool for being cut short, with the message pointing at the echo snippet. A fixture page with a complete test exported the same way and shrank from 4 lines to `1 / 6 7`, with `YES` against an expected `NO`.
+- The full path from the extension: a captured real submission page (wrong answer on test 2, input cut at 428 characters) exported through the panel's button, then refused by the tool for being cut short, with a message pointing at the stdin-printing program above. A fixture page with a complete test exported the same way and shrank from 4 lines to `1 / 6 7`, with `YES` against an expected `NO`.
 - The extension's export was checked in a real Chromium browser (Microsoft Edge 159): the button renders in the panel, and the file it saves is `cfmin-case.json` with the source, test, verdict, language and truncation flags. The source it extracts from the page compiles with g++ (`#include <bits/stdc++.h>` comes back intact, not `&lt;`).
 
 Not verified:
